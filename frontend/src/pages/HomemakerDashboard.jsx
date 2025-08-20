@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { 
-  Home, 
-  DollarSign, 
-  PiggyBank, 
-  ShoppingCart, 
+import {
+  Home,
+  DollarSign,
+  PiggyBank,
+  ShoppingCart,
   Calendar,
   Users,
   Target,
@@ -17,9 +17,15 @@ import {
   ArrowRight,
   Heart
 } from 'lucide-react';
+import { ThemedCard, ThemedButton, ThemedText } from '../components/ThemeProvider';
+import { getFullGreetingMessage, getUserDisplayName } from '../utils/greetings';
 
 const HomemakerDashboard = () => {
   const { currentUser, userProfile, logout } = useAuth();
+
+  // Get greeting and user info using utility functions
+  const greetingInfo = getFullGreetingMessage(userProfile, currentUser);
+  const userInfo = getUserDisplayName(userProfile, currentUser);
   const [activeTab, setActiveTab] = useState('overview');
 
   const handleLogout = async () => {
@@ -62,10 +68,10 @@ const HomemakerDashboard = () => {
   ];
 
   const quickActions = [
-    { title: 'Add Expense', icon: Plus, color: 'bg-red-500' },
-    { title: 'Set Savings Goal', icon: Target, color: 'bg-green-500' },
-    { title: 'Plan Meals', icon: Calendar, color: 'bg-blue-500' },
-    { title: 'Family Budget', icon: Users, color: 'bg-purple-500' }
+    { title: 'Add Expense', icon: Plus, color: 'secondary' },
+    { title: 'Set Savings Goal', icon: Target, color: 'primary' },
+    { title: 'Plan Meals', icon: Calendar, color: 'secondary' },
+    { title: 'Family Budget', icon: Users, color: 'primary' }
   ];
 
   const recentExpenses = [
@@ -82,31 +88,40 @@ const HomemakerDashboard = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background-primary">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header className="bg-background-secondary shadow-sm border-b border-primary-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
+          <div className="flex justify-between items-center py-6">
             <div className="flex items-center space-x-4">
-              <div className="w-10 h-10 bg-gradient-to-r from-green-600 to-blue-600 rounded-lg flex items-center justify-center">
-                <Home className="w-6 h-6 text-white" />
+              <div className="w-12 h-12 wealth-gradient-primary rounded-2xl flex items-center justify-center shadow-lg">
+                <Home className="w-7 h-7 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Homemaker Dashboard</h1>
-                <p className="text-sm text-gray-500">Family budgeting and household management</p>
+                <ThemedText variant="h2" className="text-2xl font-bold">
+                  {greetingInfo.greeting} {greetingInfo.emoji}
+                </ThemedText>
+                <ThemedText variant="small" className="text-text-secondary mb-1">
+                  {greetingInfo.gesture}
+                </ThemedText>
+                <ThemedText variant="small" className="text-primary-600 font-medium">
+                  Welcome back, {userInfo.fullName}! 👨‍👩‍👧‍👦
+                </ThemedText>
               </div>
             </div>
-            
+
             <div className="flex items-center space-x-4">
               <div className="text-right">
-                <p className="text-sm font-medium text-gray-900">
-                  {userProfile?.firstName} {userProfile?.lastName}
-                </p>
-                <p className="text-xs text-gray-500">{currentUser?.email}</p>
+                <ThemedText variant="small" className="font-medium">
+                  {userInfo.fullName}
+                </ThemedText>
+                <ThemedText variant="caption" className="text-text-tertiary">{currentUser?.email}</ThemedText>
               </div>
-              <button
+              <ThemedButton
                 onClick={handleLogout}
-                className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
+                variant="ghost"
+                size="sm"
+                className="p-2 text-text-tertiary hover:text-primary-600"
               >
                 <LogOut className="w-5 h-5" />
               </button>
@@ -126,15 +141,15 @@ const HomemakerDashboard = () => {
                   <div>
                     <p className="text-sm font-medium text-gray-600">{stat.title}</p>
                     <p className="text-2xl font-bold text-gray-900 mt-1">{stat.value}</p>
-                    <p className={`text-sm mt-1 ${
-                      stat.changeType === 'positive' ? 'text-green-600' : 
-                      stat.changeType === 'negative' ? 'text-red-600' : 'text-gray-600'
+                    <ThemedText variant="small" className={`mt-1 ${
+                      stat.changeType === 'positive' ? 'text-secondary-600' :
+                      stat.changeType === 'negative' ? 'text-red-600' : 'text-text-tertiary'
                     }`}>
                       {stat.change}
-                    </p>
+                    </ThemedText>
                   </div>
-                  <div className="p-3 bg-green-50 rounded-lg">
-                    <IconComponent className="w-6 h-6 text-green-600" />
+                  <div className="p-3 bg-secondary-100 rounded-xl">
+                    <IconComponent className="w-6 h-6 text-secondary-600" />
                   </div>
                 </div>
               </div>
@@ -212,7 +227,7 @@ const HomemakerDashboard = () => {
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className="bg-green-600 h-2 rounded-full transition-all duration-300" 
+                      className="bg-secondary-600 h-2 rounded-full transition-all duration-300"
                       style={{ width: `${goal.progress}%` }}
                     ></div>
                   </div>
@@ -232,23 +247,23 @@ const HomemakerDashboard = () => {
                 <span className="text-sm font-medium text-gray-900">$450 / $500</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-green-600 h-2 rounded-full" style={{ width: '90%' }}></div>
+                <div className="bg-secondary-600 h-2 rounded-full" style={{ width: '90%' }}></div>
               </div>
-              
+
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-600">Utilities</span>
                 <span className="text-sm font-medium text-gray-900">$320 / $350</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-blue-600 h-2 rounded-full" style={{ width: '91%' }}></div>
+                <div className="bg-primary-600 h-2 rounded-full" style={{ width: '91%' }}></div>
               </div>
-              
+
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-600">Entertainment</span>
                 <span className="text-sm font-medium text-gray-900">$120 / $200</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-purple-600 h-2 rounded-full" style={{ width: '60%' }}></div>
+                <div className="bg-secondary-500 h-2 rounded-full" style={{ width: '60%' }}></div>
               </div>
             </div>
           </div>
@@ -256,32 +271,32 @@ const HomemakerDashboard = () => {
           <div className="bg-white rounded-xl shadow-sm border p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Family Members</h2>
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+              <div className="flex items-center justify-between p-3 bg-primary-50 rounded-lg">
                 <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                  <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
                     <span className="text-white text-sm font-medium">JD</span>
                   </div>
                   <span className="text-sm font-medium text-gray-700">John Doe</span>
                 </div>
-                <span className="text-sm text-blue-600">Primary</span>
+                <span className="text-sm text-primary-600">Primary</span>
               </div>
-              <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+              <div className="flex items-center justify-between p-3 bg-secondary-50 rounded-lg">
                 <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                  <div className="w-8 h-8 bg-secondary-500 rounded-full flex items-center justify-center">
                     <span className="text-white text-sm font-medium">JD</span>
                   </div>
                   <span className="text-sm font-medium text-gray-700">Jane Doe</span>
                 </div>
-                <span className="text-sm text-green-600">Spouse</span>
+                <span className="text-sm text-secondary-600">Spouse</span>
               </div>
-              <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+              <div className="flex items-center justify-between p-3 bg-primary-100 rounded-lg">
                 <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center">
+                  <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center">
                     <span className="text-white text-sm font-medium">KD</span>
                   </div>
                   <span className="text-sm font-medium text-gray-700">Kids</span>
                 </div>
-                <span className="text-sm text-purple-600">Dependents</span>
+                <span className="text-sm text-primary-700">Dependents</span>
               </div>
             </div>
           </div>

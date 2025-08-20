@@ -19,6 +19,8 @@ import {
   ChevronRight,
   Play
 } from 'lucide-react';
+import { ThemedCard, ThemedButton, ThemedText } from '../components/ThemeProvider';
+import { getFullGreetingMessage, getUserDisplayName } from '../utils/greetings';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -31,6 +33,10 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
   const heroRef = useRef(null);
+
+  // Get greeting info (using user from localStorage)
+  const greetingInfo = getFullGreetingMessage(user, { email: user?.email });
+  const userInfo = getUserDisplayName(user, { email: user?.email });
 
   // Get user data and update time
   useEffect(() => {
@@ -138,8 +144,8 @@ const Dashboard = () => {
       icon: Target,
       value: '68%',
       subtext: 'Goal completion',
-      color: 'from-blue-500 to-indigo-600',
-      bgColor: 'from-blue-50 to-indigo-50',
+      color: 'primary',
+      bgColor: 'primary-50',
       route: '/savings',
       trend: '+5.2%'
     },
@@ -150,8 +156,8 @@ const Dashboard = () => {
       icon: TrendingUp,
       value: '$8,240',
       subtext: 'Portfolio value',
-      color: 'from-purple-500 to-violet-600',
-      bgColor: 'from-purple-50 to-violet-50',
+      color: 'secondary',
+      bgColor: 'secondary-50',
       route: '/investments',
       trend: '+18.3%'
     },
@@ -214,7 +220,7 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
+      <div className="min-h-screen bg-background-primary flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center mb-4 mx-auto shadow-xl animate-pulse">
             <Sparkles className="w-8 h-8 text-white" />

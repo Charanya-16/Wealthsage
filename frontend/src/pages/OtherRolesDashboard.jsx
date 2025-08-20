@@ -1,9 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { 
-  Sparkles, 
-  Bell, 
-  Settings, 
+import {
+  Sparkles,
+  Bell,
+  Settings,
   LogOut,
   Construction,
   Clock,
@@ -14,13 +14,17 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { ThemedCard, ThemedButton, ThemedText } from '../components/ThemeProvider';
+import { getFullGreetingMessage, getUserDisplayName } from '../utils/greetings';
 
 const OtherRolesDashboard = () => {
-  const { userProfile, logout } = useAuth();
+  const { currentUser, userProfile, logout } = useAuth();
 
-  const getFirstName = () => {
-    return userProfile?.firstName || userProfile?.displayName?.split(' ')[0] || 'User';
-  };
+  // Get greeting and user info using utility functions
+  const greetingInfo = getFullGreetingMessage(userProfile, currentUser);
+  const userInfo = getUserDisplayName(userProfile, currentUser);
+
+  // Remove old getFirstName function - now using utility functions
 
   const getRoleIcon = () => {
     switch (userProfile?.role) {
@@ -36,16 +40,8 @@ const OtherRolesDashboard = () => {
   };
 
   const getRoleColor = () => {
-    switch (userProfile?.role) {
-      case 'Professional':
-        return 'from-blue-600 to-indigo-700';
-      case 'Homemaker':
-        return 'from-green-600 to-emerald-700';
-      case 'Elderly':
-        return 'from-purple-600 to-violet-700';
-      default:
-        return 'from-gray-600 to-slate-700';
-    }
+    // All roles use the same professional theme gradient
+    return 'wealth-gradient-primary';
   };
 
   const getRoleDescription = () => {
@@ -64,39 +60,39 @@ const OtherRolesDashboard = () => {
   const RoleIcon = getRoleIcon();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
+    <div className="min-h-screen bg-background-primary">
       {/* Navigation */}
-      <nav className="bg-white/80 backdrop-blur-md border-b border-white/20 sticky top-0 z-50">
+      <nav className="bg-background-secondary/90 backdrop-blur-md border-b border-primary-100 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-                <Sparkles className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                WealthSage
-              </span>
-            </div>
-            
+          <div className="flex justify-between items-center h-18">
             <div className="flex items-center space-x-4">
-              <button className="relative p-2 text-gray-400 hover:text-gray-600 transition-colors duration-200 rounded-xl hover:bg-gray-50">
+              <div className="w-12 h-12 wealth-gradient-primary rounded-2xl flex items-center justify-center shadow-lg">
+                <Sparkles className="w-7 h-7 text-white" />
+              </div>
+              <ThemedText variant="h4" className="font-secondary font-bold text-primary-600">
+                WealthSage
+              </ThemedText>
+            </div>
+
+            <div className="flex items-center space-x-4">
+              <button className="relative p-2 text-text-tertiary hover:text-primary-600 transition-colors duration-200 rounded-xl hover:bg-primary-50">
                 <Bell className="h-5 w-5" />
-                <span className="absolute -top-1 -right-1 block h-4 w-4 rounded-full bg-blue-500 text-white text-xs font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 block h-4 w-4 rounded-full bg-secondary-500 text-white text-xs font-bold flex items-center justify-center">
                   1
                 </span>
               </button>
-              
-              <button className="p-2 text-gray-400 hover:text-gray-600 transition-colors duration-200 rounded-xl hover:bg-gray-50">
+
+              <button className="p-2 text-text-tertiary hover:text-primary-600 transition-colors duration-200 rounded-xl hover:bg-primary-50">
                 <Settings className="h-5 w-5" />
               </button>
               
               <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center shadow-lg">
+                <div className="w-10 h-10 wealth-gradient-primary rounded-full flex items-center justify-center shadow-lg">
                   <span className="text-white text-sm font-bold">
-                    {getFirstName().charAt(0)}
+                    {userInfo.firstName.charAt(0)}
                   </span>
                 </div>
-                <span className="text-sm font-medium text-gray-900">{getFirstName()}</span>
+                <ThemedText variant="small" className="font-medium">{userInfo.displayName}</ThemedText>
               </div>
               
               <button
@@ -115,8 +111,8 @@ const OtherRolesDashboard = () => {
       <main className="relative overflow-hidden">
         {/* Animated Background */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br from-blue-400/10 to-purple-600/10 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-gradient-to-br from-emerald-400/10 to-blue-600/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary-200/20 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-secondary-200/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
         </div>
 
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-32">
@@ -143,15 +139,18 @@ const OtherRolesDashboard = () => {
               transition={{ duration: 0.8, delay: 0.4 }}
               className="mb-8"
             >
-              <h1 className="text-4xl md:text-5xl font-bold mb-4">
-                <span className="text-gray-900">Hello, </span>
-                <span className={`bg-gradient-to-r ${getRoleColor()} bg-clip-text text-transparent`}>
-                  {getFirstName()}!
+              <ThemedText variant="h1" className="text-4xl md:text-5xl font-bold mb-4">
+                <span className="bg-gradient-to-r from-primary-600 via-secondary-600 to-primary-700 bg-clip-text text-transparent">
+                  {greetingInfo.greeting}
                 </span>
-              </h1>
-              <p className="text-xl text-gray-600 mb-2">
-                Welcome to your {userProfile?.role} dashboard
-              </p>
+                <span className="text-4xl ml-3">{greetingInfo.emoji}</span>
+              </ThemedText>
+              <ThemedText variant="lead" className="text-xl text-text-secondary mb-2">
+                {greetingInfo.gesture}
+              </ThemedText>
+              <ThemedText variant="body" className="text-primary-600 font-medium mb-4">
+                Welcome back, {userInfo.fullName}! {getRoleIcon() && <RoleIcon className="inline w-6 h-6 ml-1" />}
+              </ThemedText>
             </motion.div>
 
             {/* Under Development Card */}
@@ -175,42 +174,42 @@ const OtherRolesDashboard = () => {
                 {getRoleDescription()}
               </p>
 
-              <div className="flex items-center justify-center space-x-2 text-blue-600 mb-6">
+              <div className="flex items-center justify-center space-x-2 text-primary-600 mb-6">
                 <Clock className="h-5 w-5" />
                 <span className="font-medium">Coming Soon</span>
               </div>
 
               {/* Features Preview */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-200">
+                <ThemedCard variant="accent" className="p-4 border border-primary-200">
                   <div className="text-center">
-                    <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-2">
-                      <Star className="h-4 w-4 text-blue-600" />
+                    <div className="w-8 h-8 bg-primary-100 rounded-lg flex items-center justify-center mx-auto mb-2">
+                      <Star className="h-4 w-4 text-primary-600" />
                     </div>
-                    <h3 className="font-semibold text-gray-900 text-sm">Personalized Features</h3>
-                    <p className="text-xs text-gray-600 mt-1">Tailored to your role</p>
+                    <ThemedText variant="small" className="font-semibold">Personalized Features</ThemedText>
+                    <ThemedText variant="caption" className="text-text-secondary mt-1">Tailored to your role</ThemedText>
                   </div>
-                </div>
+                </ThemedCard>
 
-                <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
+                <ThemedCard variant="accent" className="p-4 border border-secondary-200 bg-secondary-50">
                   <div className="text-center">
-                    <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-2">
-                      <Sparkles className="h-4 w-4 text-green-600" />
+                    <div className="w-8 h-8 bg-secondary-100 rounded-lg flex items-center justify-center mx-auto mb-2">
+                      <Sparkles className="h-4 w-4 text-secondary-600" />
                     </div>
-                    <h3 className="font-semibold text-gray-900 text-sm">Smart Insights</h3>
-                    <p className="text-xs text-gray-600 mt-1">AI-powered recommendations</p>
+                    <ThemedText variant="small" className="font-semibold">Smart Insights</ThemedText>
+                    <ThemedText variant="caption" className="text-text-secondary mt-1">AI-powered recommendations</ThemedText>
                   </div>
-                </div>
+                </ThemedCard>
 
-                <div className="bg-gradient-to-br from-purple-50 to-violet-50 rounded-xl p-4 border border-purple-200">
+                <ThemedCard variant="accent" className="p-4 border border-primary-200">
                   <div className="text-center">
-                    <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-2">
-                      <Users className="h-4 w-4 text-purple-600" />
+                    <div className="w-8 h-8 bg-primary-100 rounded-lg flex items-center justify-center mx-auto mb-2">
+                      <Users className="h-4 w-4 text-primary-600" />
                     </div>
-                    <h3 className="font-semibold text-gray-900 text-sm">Community</h3>
-                    <p className="text-xs text-gray-600 mt-1">Connect with peers</p>
+                    <ThemedText variant="small" className="font-semibold">Community</ThemedText>
+                    <ThemedText variant="caption" className="text-text-secondary mt-1">Connect with peers</ThemedText>
                   </div>
-                </div>
+                </ThemedCard>
               </div>
             </motion.div>
 
@@ -219,13 +218,13 @@ const OtherRolesDashboard = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.8 }}
-              className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-6 text-white"
+              className="wealth-gradient-secondary rounded-2xl p-6 text-white"
             >
               <div className="flex items-center justify-center space-x-3 mb-4">
                 <Bell className="h-6 w-6" />
                 <h3 className="text-lg font-bold">Stay Updated</h3>
               </div>
-              <p className="text-blue-100 mb-4">
+              <p className="text-white/80 mb-4">
                 We'll notify you as soon as your personalized dashboard is ready. 
                 In the meantime, explore our community features and financial resources.
               </p>

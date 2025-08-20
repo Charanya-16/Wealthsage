@@ -8,22 +8,22 @@ export function useAuth() {
 }
 
 // Utility function to get dashboard URL based on role
-export const getDashboardUrl = (role) => {
+const getDashboardUrl = (role) => {
   if (!role) return '/dashboard/student'; // default fallback
-  
+
   // Convert role to lowercase for URL mapping
   const roleLower = role.toLowerCase();
-  
+
   // Map roles to dashboard URLs
   const roleMap = {
     'student': '/dashboard/student',
-    'professional': '/dashboard/other', 
+    'professional': '/dashboard/other',
     'homemaker': '/dashboard/other',
     'elderly': '/dashboard/other',
     'adult': '/dashboard/other',
     'elder': '/dashboard/other'
   };
-  
+
   return roleMap[roleLower] || '/dashboard/student';
 };
 
@@ -184,6 +184,7 @@ export function AuthProvider({ children }) {
     getUserRole,
     isAuthenticated,
     getDisplayName,
+    getDashboardUrl,
     setError
   };
 

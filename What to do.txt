@@ -1,5 +1,5 @@
 what to do next:
   -update all the plaforms with same type of design
   -ml agents for stock and others
-  -change the ui
+  -get started/sign up page updation
 

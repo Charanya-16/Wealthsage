@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Mail, Lock, User, ArrowRight, Sparkles, GraduationCap, Briefcase, Home, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { ThemedCard, ThemedButton, ThemedInput, ThemedText } from '../../components/ThemeProvider';
 
 const Signup = () => {
   const { signup, error, setError, getUserRole } = useAuth();
@@ -117,33 +118,35 @@ const Signup = () => {
   // Google Sign-In removed - using simple email/password only
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center p-4">
-      {/* Background Pattern */}
+    <div className="min-h-screen bg-background-primary flex items-center justify-center p-4">
+      {/* Professional Background Pattern */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br from-blue-400/20 to-purple-600/20 rounded-full blur-3xl"></div>
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-gradient-to-br from-emerald-400/20 to-blue-600/20 rounded-full blur-3xl"></div>
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary-200/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-secondary-200/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
       </div>
 
       <div className="relative w-full max-w-lg">
         {/* Logo and Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl mb-4 shadow-lg">
-            <Sparkles className="w-8 h-8 text-white" />
+          <div className="inline-flex items-center justify-center w-20 h-20 wealth-gradient-primary rounded-3xl mb-6 shadow-xl">
+            <Sparkles className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2">
-            Join WealthSage
-          </h1>
-          <p className="text-gray-600">Start your financial journey today</p>
+          <ThemedText variant="h1" className="text-3xl font-bold mb-2">
+            <span className="bg-gradient-to-r from-primary-600 via-secondary-600 to-primary-700 bg-clip-text text-transparent">
+              Join WealthSage
+            </span>
+          </ThemedText>
+          <ThemedText variant="body" className="text-text-secondary">Start your financial journey today</ThemedText>
         </div>
 
         {/* Signup Form */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 p-8">
+        <ThemedCard variant="elevated" className="p-8">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Role Selection - Required for both methods */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-3">
+              <ThemedText variant="small" className="block font-medium text-text-primary mb-3">
                 Choose Your Role *
-              </label>
+              </ThemedText>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {roles.map((role) => {
                   const IconComponent = role.icon;
@@ -153,8 +156,8 @@ const Signup = () => {
                       className={`
                         relative cursor-pointer rounded-xl border-2 p-4 transition-all duration-200
                         ${formData.role === role.id
-                          ? 'border-blue-500 bg-blue-50'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                          ? 'border-primary-500 bg-primary-50'
+                          : 'border-primary-200 hover:border-primary-300 bg-background-secondary'
                         }
                       `}
                       onClick={() => setFormData(prev => ({ ...prev, role: role.id }))}
@@ -162,31 +165,31 @@ const Signup = () => {
                       <div className="flex items-start space-x-3">
                         <div className={`
                           p-2 rounded-lg
-                          ${formData.role === role.id ? 'bg-blue-100' : 'bg-gray-100'}
+                          ${formData.role === role.id ? 'bg-primary-100' : 'bg-primary-50'}
                         `}>
                           <IconComponent className={`
                             h-5 w-5
-                            ${formData.role === role.id ? 'text-blue-600' : 'text-gray-600'}
+                            ${formData.role === role.id ? 'text-primary-600' : 'text-text-tertiary'}
                           `} />
                         </div>
                         <div className="flex-1">
-                          <h3 className={`
+                          <ThemedText variant="small" className={`
                             font-medium
-                            ${formData.role === role.id ? 'text-blue-900' : 'text-gray-900'}
+                            ${formData.role === role.id ? 'text-primary-900' : 'text-text-primary'}
                           `}>
                             {role.label}
-                          </h3>
-                          <p className={`
-                            text-sm mt-1
-                            ${formData.role === role.id ? 'text-blue-700' : 'text-gray-500'}
+                          </ThemedText>
+                          <ThemedText variant="caption" className={`
+                            mt-1
+                            ${formData.role === role.id ? 'text-primary-700' : 'text-text-secondary'}
                           `}>
                             {role.description}
-                          </p>
+                          </ThemedText>
                         </div>
                       </div>
                       {formData.role === role.id && (
                         <div className="absolute top-2 right-2">
-                          <div className="w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
+                          <div className="w-4 h-4 bg-primary-500 rounded-full flex items-center justify-center">
                             <span className="text-white text-xs">✓</span>
                           </div>
                         </div>
@@ -196,7 +199,7 @@ const Signup = () => {
                 })}
               </div>
               {errors.role && (
-                <p className="mt-2 text-sm text-red-600">{errors.role}</p>
+                <ThemedText variant="caption" className="mt-2 text-red-600">{errors.role}</ThemedText>
               )}
             </div>
 
@@ -205,30 +208,21 @@ const Signup = () => {
             {/* Name Fields */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-2">
+                <ThemedText variant="small" className="block font-medium text-text-primary mb-2">
                   First Name
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    id="firstName"
-                    name="firstName"
-                    type="text"
-                    value={formData.firstName}
-                    onChange={handleInputChange}
-                    className={`
-                      block w-full pl-10 pr-3 py-3 border rounded-xl shadow-sm placeholder-gray-400
-                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
-                      transition-all duration-200
-                      ${errors.firstName ? 'border-red-300 bg-red-50' : 'border-gray-300 bg-white'}
-                    `}
-                    placeholder="John"
-                  />
-                </div>
+                </ThemedText>
+                <ThemedInput
+                  id="firstName"
+                  name="firstName"
+                  type="text"
+                  value={formData.firstName}
+                  onChange={handleInputChange}
+                  placeholder="John"
+                  icon={User}
+                  error={errors.firstName}
+                />
                 {errors.firstName && (
-                  <p className="mt-1 text-xs text-red-600">{errors.firstName}</p>
+                  <ThemedText variant="caption" className="mt-1 text-red-600">{errors.firstName}</ThemedText>
                 )}
               </div>
 
@@ -244,7 +238,7 @@ const Signup = () => {
                   onChange={handleInputChange}
                   className={`
                     block w-full px-3 py-3 border rounded-xl shadow-sm placeholder-gray-400
-                    focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+                    focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500
                     transition-all duration-200
                     ${errors.lastName ? 'border-red-300 bg-red-50' : 'border-gray-300 bg-white'}
                   `}
@@ -273,7 +267,7 @@ const Signup = () => {
                   onChange={handleInputChange}
                   className={`
                     block w-full pl-10 pr-3 py-3 border rounded-xl shadow-sm placeholder-gray-400
-                    focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+                    focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500
                     transition-all duration-200
                     ${errors.email ? 'border-red-300 bg-red-50' : 'border-gray-300 bg-white'}
                   `}
@@ -303,7 +297,7 @@ const Signup = () => {
                     onChange={handleInputChange}
                     className={`
                       block w-full pl-10 pr-10 py-3 border rounded-xl shadow-sm placeholder-gray-400
-                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+                      focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500
                       transition-all duration-200
                       ${errors.password ? 'border-red-300 bg-red-50' : 'border-gray-300 bg-white'}
                     `}
@@ -342,7 +336,7 @@ const Signup = () => {
                     onChange={handleInputChange}
                     className={`
                       block w-full pl-10 pr-10 py-3 border rounded-xl shadow-sm placeholder-gray-400
-                      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+                      focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500
                       transition-all duration-200
                       ${errors.confirmPassword ? 'border-red-300 bg-red-50' : 'border-gray-300 bg-white'}
                     `}
@@ -375,15 +369,15 @@ const Signup = () => {
                   type="checkbox"
                   checked={formData.agreeToTerms}
                   onChange={handleInputChange}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded mt-1"
+                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-primary-300 rounded mt-1"
                 />
                 <label htmlFor="agreeToTerms" className="ml-3 block text-sm text-gray-700">
                   I agree to the{' '}
-                  <Link to="/terms" className="text-blue-600 hover:text-blue-700 font-medium">
+                  <Link to="/terms" className="text-primary-600 hover:text-primary-700 font-medium">
                     Terms of Service
                   </Link>{' '}
                   and{' '}
-                  <Link to="/privacy" className="text-blue-600 hover:text-blue-700 font-medium">
+                  <Link to="/privacy" className="text-primary-600 hover:text-primary-700 font-medium">
                     Privacy Policy
                   </Link>
                 </label>
@@ -401,45 +395,40 @@ const Signup = () => {
             )}
 
             {/* Submit Button */}
-            <button
+            <ThemedButton
               type="submit"
               disabled={isLoading}
-              className={`
-                w-full flex items-center justify-center px-4 py-3 border border-transparent rounded-xl
-                text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-purple-600
-                hover:from-blue-700 hover:to-purple-700 focus:outline-none focus:ring-2 
-                focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200
-                transform hover:scale-105 shadow-lg hover:shadow-xl
-                ${isLoading ? 'opacity-75 cursor-not-allowed' : ''}
-              `}
+              variant="primary"
+              size="lg"
+              className="w-full py-4 text-base font-semibold shadow-xl hover:shadow-2xl transform hover:scale-105"
             >
               {isLoading ? (
                 <div className="flex items-center">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent mr-3"></div>
                   Creating account...
                 </div>
               ) : (
-                <div className="flex items-center">
+                <div className="flex items-center justify-center">
                   Create Account
-                  <ArrowRight className="ml-2 h-4 w-4" />
+                  <ArrowRight className="ml-2 h-5 w-5" />
                 </div>
               )}
-            </button>
+            </ThemedButton>
           </form>
 
           {/* Sign In Link */}
-          <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
+          <div className="mt-8 text-center">
+            <ThemedText variant="small" className="text-text-secondary">
               Already have an account?{' '}
               <Link
                 to="/auth/login"
-                className="font-medium text-blue-600 hover:text-blue-700 transition-colors"
+                className="font-semibold text-primary-600 hover:text-primary-700 transition-colors"
               >
                 Sign in
               </Link>
-            </p>
+            </ThemedText>
           </div>
-        </div>
+        </ThemedCard>
       </div>
     </div>
   );
