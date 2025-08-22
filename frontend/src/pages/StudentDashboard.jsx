@@ -17,11 +17,15 @@ import {
   GraduationCap,
   Users,
   Calendar,
-  PieChart
+  PieChart,
+  User,
+  ChevronDown
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ThemedCard, ThemedButton, ThemedText } from '../components/ThemeProvider';
 import { getFullGreetingMessage, getUserDisplayName } from '../utils/greetings';
+import { themeColors } from '../utils/themeUtils';
+import OpportunitiesSection from '../components/OpportunitiesSection';
 
 const StudentDashboard = () => {
   const { currentUser, userProfile, logout } = useAuth();
@@ -32,7 +36,10 @@ const StudentDashboard = () => {
   });
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const heroRef = useRef(null);
+  const opportunitiesRef = useRef(null);
+  const dropdownRef = useRef(null);
   const isHeroInView = useInView(heroRef, { once: true });
 
   // Update time every minute
@@ -111,6 +118,28 @@ const StudentDashboard = () => {
   const greetingInfo = getFullGreetingMessage(userProfile, currentUser);
   const userInfo = getUserDisplayName(userProfile, currentUser);
 
+  // Scroll to opportunities section
+  const scrollToOpportunities = () => {
+    opportunitiesRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsProfileDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background-primary flex items-center justify-center">
@@ -148,17 +177,55 @@ const StudentDashboard = () => {
                 </span>
               </button>
 
-              <button className="p-2 text-text-tertiary hover:text-primary-600 transition-colors duration-200 rounded-xl hover:bg-primary-50">
-                <Settings className="h-5 w-5" />
-              </button>
-              
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 wealth-gradient-primary rounded-full flex items-center justify-center shadow-lg">
-                  <span className="text-white text-sm font-bold">
-                    {userInfo.firstName.charAt(0)}
-                  </span>
-                </div>
-                <ThemedText variant="small" className="font-medium text-text-primary">{userInfo.displayName}</ThemedText>
+              {/* Profile Dropdown */}
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                  className="flex items-center space-x-3 p-2 rounded-xl hover:bg-primary-50 transition-colors duration-200"
+                >
+                  <div className="w-10 h-10 wealth-gradient-primary rounded-full flex items-center justify-center shadow-lg">
+                    <span className="text-white text-sm font-bold">
+                      {userInfo.firstName.charAt(0)}
+                    </span>
+                  </div>
+                  <div className="hidden sm:block">
+                    <ThemedText variant="small" className="font-medium text-text-primary">{userInfo.displayName}</ThemedText>
+                  </div>
+                  <ChevronDown className={`h-4 w-4 text-text-tertiary transition-transform duration-200 ${isProfileDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {/* Dropdown Menu */}
+                {isProfileDropdownOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                    transition={{ duration: 0.2 }}
+                    className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-border-primary py-2 z-50"
+                  >
+                    <button
+                      onClick={() => {
+                        setIsProfileDropdownOpen(false);
+                        // Add profile navigation logic here
+                      }}
+                      className="w-full flex items-center space-x-3 px-4 py-2 text-left hover:bg-primary-50 transition-colors duration-200"
+                    >
+                      <User className="h-4 w-4 text-primary-600" />
+                      <span className="text-sm font-medium text-text-primary">My Profile</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setIsProfileDropdownOpen(false);
+                        scrollToOpportunities();
+                      }}
+                      className="w-full flex items-center space-x-3 px-4 py-2 text-left hover:bg-primary-50 transition-colors duration-200"
+                    >
+                      <Sparkles className="h-4 w-4 text-secondary-600" />
+                      <span className="text-sm font-medium text-text-primary">Opportunities</span>
+                    </button>
+                  </motion.div>
+                )}
               </div>
 
               <ThemedButton
@@ -195,7 +262,13 @@ const StudentDashboard = () => {
                 <GraduationCap className="w-12 h-12 text-white animate-pulse" />
               </div>
               <ThemedText variant="h1" className="text-4xl md:text-5xl font-bold mb-6">
-                <span className="bg-gradient-to-r from-primary-600 via-secondary-600 to-primary-700 bg-clip-text text-transparent">
+                <span
+                  className="transition-colors duration-300 hover:opacity-80"
+                  style={{
+                    color: themeColors.primary[600],
+                    display: 'inline-block'
+                  }}
+                >
                   {greetingInfo.greeting}
                 </span>
                 <span className="text-4xl ml-3">{greetingInfo.emoji}</span>
@@ -211,7 +284,11 @@ const StudentDashboard = () => {
                   day: 'numeric'
                 })}
               </ThemedText>
-              <ThemedText variant="small" className="text-primary-600 font-medium">
+              <ThemedText
+                variant="small"
+                className="font-medium"
+                style={{ color: themeColors.primary[600] }}
+              >
                 Welcome back, {userInfo.fullName}! 🎓
               </ThemedText>
             </motion.div>
@@ -243,9 +320,10 @@ const StudentDashboard = () => {
                       <ThemedButton
                         variant="ghost"
                         size="sm"
-                        className="bg-white/20 hover:bg-white/30 text-white border-white/30 px-4 py-2 backdrop-blur-sm"
+                        onClick={scrollToOpportunities}
+                        className="bg-white/20 hover:bg-white/30 text-white border-white/30 px-6 py-3 backdrop-blur-sm transform hover:scale-105 transition-all duration-200"
                       >
-                        <span className="text-sm font-medium">View Opportunities</span>
+                        <span className="text-sm font-bold">🚀 Start Only</span>
                         <ArrowUpRight className="h-4 w-4 ml-2" />
                       </ThemedButton>
                       <div className="text-xs text-white/70">
@@ -500,6 +578,20 @@ const StudentDashboard = () => {
                 </div>
               </motion.div>
             </div>
+          </div>
+        </section>
+
+        {/* Opportunities Section */}
+        <section ref={opportunitiesRef} className="relative px-4 sm:px-6 lg:px-8 py-12">
+          <div className="max-w-7xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8 }}
+              viewport={{ once: true }}
+            >
+              <OpportunitiesSection />
+            </motion.div>
           </div>
         </section>
       </main>
