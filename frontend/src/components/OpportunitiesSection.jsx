@@ -9,28 +9,12 @@ import {
   CalendarDays
 } from 'lucide-react';
 import { ThemedButton, ThemedText } from './ThemeProvider';
-import OpportunityGrid from './OpportunityGrid';
-import { useOpportunities } from '../hooks/useOpportunities';
+import ProgressiveOpportunityGrid from './ProgressiveOpportunityGrid';
 
 const OpportunitiesSection = () => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [savedOpportunities, setSavedOpportunities] = useState(new Set());
-
-  // Use the existing opportunities hook
-  const {
-    opportunities,
-    loading,
-    error,
-    hasMore,
-    refresh,
-    loadMore,
-    hasData,
-    totalCount
-  } = useOpportunities(
-    activeCategory === 'all' ? null : activeCategory,
-    searchQuery
-  );
 
 
 
@@ -45,13 +29,11 @@ const OpportunitiesSection = () => {
   // Handle category change
   const handleCategoryChange = (category) => {
     setActiveCategory(category);
-    // The hook will automatically refetch when category changes
   };
 
   // Handle search
   const handleSearch = (query) => {
     setSearchQuery(query);
-    // The hook will automatically refetch when searchQuery changes
   };
 
   // Handle save/unsave opportunity
@@ -99,9 +81,7 @@ const OpportunitiesSection = () => {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="relative max-w-md w-full sm:w-auto"
         >
-          <Search className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 transition-colors duration-200 ${
-            loading ? 'text-primary-500 animate-pulse' : 'text-text-tertiary'
-          }`} />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-text-tertiary transition-colors duration-200" />
           <input
             type="text"
             placeholder="Search opportunities..."
@@ -148,20 +128,12 @@ const OpportunitiesSection = () => {
         })}
       </motion.div>
 
-      {/* Opportunities Grid using existing component */}
-      <OpportunityGrid
-        opportunities={opportunities}
-        loading={loading}
-        error={error}
-        category={activeCategory}
+      {/* Progressive Opportunities Grid */}
+      <ProgressiveOpportunityGrid
+        category={activeCategory === 'all' ? null : activeCategory}
+        searchQuery={searchQuery}
         onSave={handleSaveOpportunity}
         isOpportunitySaved={isOpportunitySaved}
-        onRefresh={refresh}
-        onLoadMore={loadMore}
-        hasMore={hasMore}
-        hasData={hasData}
-        searchQuery={searchQuery}
-        totalCount={totalCount}
       />
     </div>
   );

@@ -26,6 +26,7 @@ import { ThemedCard, ThemedButton, ThemedText } from '../components/ThemeProvide
 import { getFullGreetingMessage, getUserDisplayName } from '../utils/greetings';
 import { themeColors } from '../utils/themeUtils';
 import OpportunitiesSection from '../components/OpportunitiesSection';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 const StudentDashboard = () => {
   const { currentUser, userProfile, logout } = useAuth();
@@ -69,14 +70,32 @@ const StudentDashboard = () => {
         const response = await fetch('http://localhost:8000/api/opportunities/Scholarships');
         if (response.ok) {
           const data = await response.json();
+
+          // Ensure data is an array
+          let incomeArray = [];
+          if (Array.isArray(data)) {
+            incomeArray = data;
+          } else if (data && Array.isArray(data.opportunities)) {
+            incomeArray = data.opportunities;
+          } else if (data && Array.isArray(data.data)) {
+            incomeArray = data.data;
+          } else {
+            // If no valid array found, create mock data
+            incomeArray = [
+              { title: 'Merit Scholarship', amount: '$2,500', type: 'scholarship' },
+              { title: 'Coding Bootcamp', amount: '$1,800', type: 'education' },
+              { title: 'Freelance Project', amount: '$950', type: 'freelance' }
+            ];
+          }
+
           const processedData = {
-            totalIncome: data.length * 1500, // Mock calculation
-            monthlyIncome: data.length * 300,
-            incomeTypes: data.slice(0, 5) // Show first 5
+            totalIncome: incomeArray.length * 1500, // Mock calculation
+            monthlyIncome: incomeArray.length * 300,
+            incomeTypes: incomeArray.slice(0, 5) // Show first 5
           };
-          
+
           setIncomeData(processedData);
-          
+
           // Cache the data
           sessionStorage.setItem('studentIncomeData', JSON.stringify({
             data: processedData,
@@ -261,18 +280,21 @@ const StudentDashboard = () => {
               <div className="inline-flex items-center justify-center w-24 h-24 wealth-gradient-primary rounded-3xl mb-8 shadow-2xl transform hover:scale-105 transition-all duration-300">
                 <GraduationCap className="w-12 h-12 text-white animate-pulse" />
               </div>
-              <ThemedText variant="h1" className="text-4xl md:text-5xl font-bold mb-6">
+              <h1 className="text-4xl md:text-5xl font-bold mb-6">
                 <span
-                  className="transition-colors duration-300 hover:opacity-80"
                   style={{
-                    color: themeColors.primary[600],
-                    display: 'inline-block'
+                    color: '#1f2937',
+                    fontWeight: '900',
+                    fontSize: 'inherit',
+                    display: 'inline-block',
+                    textShadow: '0 1px 2px rgba(0,0,0,0.1)'
                   }}
+                  className="hover:opacity-80 transition-opacity duration-300"
                 >
                   {greetingInfo.greeting}
                 </span>
                 <span className="text-4xl ml-3">{greetingInfo.emoji}</span>
-              </ThemedText>
+              </h1>
               <ThemedText variant="lead" className="text-xl text-text-secondary max-w-3xl mx-auto leading-relaxed mb-4">
                 {greetingInfo.gesture} Your financial journey as a student continues to grow.
               </ThemedText>
@@ -284,13 +306,15 @@ const StudentDashboard = () => {
                   day: 'numeric'
                 })}
               </ThemedText>
-              <ThemedText
-                variant="small"
-                className="font-medium"
-                style={{ color: themeColors.primary[600] }}
+              <p
+                className="font-medium text-sm"
+                style={{
+                  color: '#1f2937',
+                  fontWeight: '600'
+                }}
               >
                 Welcome back, {userInfo.fullName}! 🎓
-              </ThemedText>
+              </p>
             </motion.div>
 
             {/* Quick Stats */}
@@ -590,7 +614,9 @@ const StudentDashboard = () => {
               transition={{ duration: 0.8 }}
               viewport={{ once: true }}
             >
-              <OpportunitiesSection />
+              <ErrorBoundary>
+                <OpportunitiesSection />
+              </ErrorBoundary>
             </motion.div>
           </div>
         </section>

@@ -58,8 +58,8 @@ function mapCategoryToBackend(category) {
 
 // API endpoints
 export const opportunitiesAPI = {
-  // Fetch opportunities by category
-  getOpportunities: async (category) => {
+  // Fetch opportunities by category with progressive loading
+  getOpportunities: async (category, batchSize = 5, offset = 0) => {
     try {
       if (category) {
         // Convert frontend category format to backend format
@@ -68,37 +68,72 @@ export const opportunitiesAPI = {
         const response = await api.get(`/opportunities/${backendCategory}`);
 
         // Handle the backend response format: {category: "...", opportunities: [...]}
-        // Return in the format expected by useOpportunities hook: {opportunities: [...]}
+        let allOpportunities = [];
         if (response.data && response.data.opportunities) {
-          return { opportunities: response.data.opportunities };
+          allOpportunities = response.data.opportunities;
         } else if (Array.isArray(response.data)) {
-          return { opportunities: response.data };
-        } else {
-          return { opportunities: [] };
+          allOpportunities = response.data;
         }
+
+        // Implement progressive loading - return batch
+        const startIndex = offset;
+        const endIndex = offset + batchSize;
+        const batch = allOpportunities.slice(startIndex, endIndex);
+
+        return {
+          opportunities: batch,
+          hasMore: endIndex < allOpportunities.length,
+          total: allOpportunities.length,
+          nextOffset: endIndex
+        };
       } else {
-        // For "all" category, return mock data since backend doesn't have an "all" endpoint
-        return { opportunities: getMockOpportunities() };
+        // For "all" category, return mock data with progressive loading
+        const allMockData = getMockOpportunities();
+        const startIndex = offset;
+        const endIndex = offset + batchSize;
+        const batch = allMockData.slice(startIndex, endIndex);
+
+        return {
+          opportunities: batch,
+          hasMore: endIndex < allMockData.length,
+          total: allMockData.length,
+          nextOffset: endIndex
+        };
       }
     } catch (error) {
-      // Return mock data as fallback in the expected format
-      return { opportunities: getMockOpportunities(category) };
+      // Return mock data as fallback with progressive loading
+      const allMockData = getMockOpportunities(category);
+      const startIndex = offset;
+      const endIndex = offset + batchSize;
+      const batch = allMockData.slice(startIndex, endIndex);
+
+      return {
+        opportunities: batch,
+        hasMore: endIndex < allMockData.length,
+        total: allMockData.length,
+        nextOffset: endIndex
+      };
     }
   },
 
   // Search opportunities (if backend supports it)
   searchOpportunities: async (category, query) => {
     try {
-      // For now, get all opportunities for the category and filter client-side
-      // since the backend doesn't seem to support search parameters yet
-      const response = await this.getOpportunities(category);
-      const opportunities = response.opportunities || [];
+      // For search, get all opportunities first (without batching)
+      const response = await api.get(`/opportunities/${mapCategoryToBackend(category)}`);
 
-      if (!query) return { opportunities };
+      let allOpportunities = [];
+      if (response.data && response.data.opportunities) {
+        allOpportunities = response.data.opportunities;
+      } else if (Array.isArray(response.data)) {
+        allOpportunities = response.data;
+      }
+
+      if (!query) return { opportunities: allOpportunities };
 
       // Filter opportunities by search query
       const searchLower = query.toLowerCase();
-      const filtered = opportunities.filter(opp =>
+      const filtered = allOpportunities.filter(opp =>
         opp.title?.toLowerCase().includes(searchLower) ||
         opp.description?.toLowerCase().includes(searchLower) ||
         opp.source?.toLowerCase().includes(searchLower)
@@ -107,7 +142,17 @@ export const opportunitiesAPI = {
       return { opportunities: filtered };
     } catch (error) {
       // Return filtered mock data as fallback
-      return { opportunities: getMockOpportunities(category, query) };
+      const mockData = getMockOpportunities(category);
+      if (!query) return { opportunities: mockData };
+
+      const searchLower = query.toLowerCase();
+      const filtered = mockData.filter(opp =>
+        opp.title?.toLowerCase().includes(searchLower) ||
+        opp.description?.toLowerCase().includes(searchLower) ||
+        opp.source?.toLowerCase().includes(searchLower)
+      );
+
+      return { opportunities: filtered };
     }
   }
 };
