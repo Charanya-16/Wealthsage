@@ -1,249 +1,461 @@
-import React, { useState } from 'react';
-import { TrendingUp, TrendingDown, DollarSign, PieChart, BarChart3, Plus, Eye, ArrowUpRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  TrendingUp, 
+  TrendingDown,
+  Plus, 
+  Eye,
+  Edit3, 
+  Trash2, 
+  Star,
+  DollarSign,
+  BarChart3,
+  Search,
+  Target,
+  Wallet,
+  PieChart
+} from 'lucide-react';
+import { ThemedCard, ThemedButton, ThemedText } from '../components/ThemeProvider';
+import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import StockTracking from '../components/StockTracking';
 
 const Investments = () => {
-  const [portfolio] = useState({
-    totalValue: 8240,
-    totalGain: 1520,
-    gainPercentage: 18.3,
-    dayChange: 45.20,
-    dayChangePercentage: 0.55
-  });
+  const { currentUser } = useAuth();
+  const { t } = useLanguage();
+  const [activeTab, setActiveTab] = useState('portfolio');
+  const [showForm, setShowForm] = useState(false);
+  const [editingHolding, setEditingHolding] = useState(null);
+  const [holdings, setHoldings] = useState([]);
+  const [watchlist, setWatchlist] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const [holdings] = useState([
-    {
-      symbol: 'AAPL',
-      name: 'Apple Inc.',
-      shares: 5,
-      currentPrice: 175.43,
-      totalValue: 877.15,
-      gain: 127.15,
-      gainPercentage: 16.9,
-      allocation: 10.6
-    },
-    {
-      symbol: 'MSFT',
-      name: 'Microsoft Corporation',
-      shares: 3,
-      currentPrice: 338.11,
-      totalValue: 1014.33,
-      gain: 214.33,
-      gainPercentage: 26.8,
-      allocation: 12.3
-    },
-    {
-      symbol: 'GOOGL',
-      name: 'Alphabet Inc.',
-      shares: 2,
-      currentPrice: 138.21,
-      totalValue: 276.42,
-      gain: -23.58,
-      gainPercentage: -7.9,
-      allocation: 3.4
-    },
-    {
-      symbol: 'TSLA',
-      name: 'Tesla Inc.',
-      shares: 4,
-      currentPrice: 248.50,
-      totalValue: 994.00,
-      gain: 194.00,
-      gainPercentage: 24.3,
-      allocation: 12.1
+  useEffect(() => {
+    loadInvestmentData();
+  }, []);
+
+  const loadInvestmentData = async () => {
+    try {
+      setLoading(true);
+      // Mock data for now - replace with actual API call
+      const mockHoldings = [
+        {
+          id: '1',
+          symbol: 'AAPL',
+          companyName: 'Apple Inc.',
+          shares: 10,
+          averagePrice: 150.00,
+          currentPrice: 175.43,
+          totalValue: 1754.30,
+          gainLoss: 254.30,
+          gainLossPercent: 16.95,
+          purchaseDate: '2024-01-01',
+          notes: 'Long-term investment'
+        },
+        {
+          id: '2',
+          symbol: 'GOOGL',
+          companyName: 'Alphabet Inc.',
+          shares: 5,
+          averagePrice: 140.00,
+          currentPrice: 142.56,
+          totalValue: 712.80,
+          gainLoss: 12.80,
+          gainLossPercent: 1.83,
+          purchaseDate: '2024-01-15',
+          notes: 'Tech growth play'
+        },
+        {
+          id: '3',
+          symbol: 'TSLA',
+          companyName: 'Tesla, Inc.',
+          shares: 3,
+          averagePrice: 250.00,
+          currentPrice: 248.50,
+          totalValue: 745.50,
+          gainLoss: -4.50,
+          gainLossPercent: -0.60,
+          purchaseDate: '2024-01-10',
+          notes: 'EV sector exposure'
+        }
+      ];
+
+      const mockWatchlist = [
+        {
+          id: '1',
+          symbol: 'MSFT',
+          companyName: 'Microsoft Corporation',
+          currentPrice: 378.85,
+          targetPrice: 400.00,
+          priceChange: 3.42,
+          priceChangePercent: 0.91,
+          addedDate: '2024-01-20',
+          notes: 'Cloud computing leader'
+        },
+        {
+          id: '2',
+          symbol: 'AMZN',
+          companyName: 'Amazon.com, Inc.',
+          currentPrice: 155.23,
+          targetPrice: 180.00,
+          priceChange: 1.89,
+          priceChangePercent: 1.23,
+          addedDate: '2024-01-18',
+          notes: 'E-commerce and AWS'
+        }
+      ];
+
+      setHoldings(mockHoldings);
+      setWatchlist(mockWatchlist);
+    } catch (error) {
+      console.error('Error loading investment data:', error);
+    } finally {
+      setLoading(false);
     }
-  ]);
+  };
+
+  const handleAddHolding = async (holdingData) => {
+    try {
+      const newHolding = {
+        ...holdingData,
+        id: Date.now().toString(),
+        timestamp: new Date().toISOString()
+      };
+      setHoldings(prev => [newHolding, ...prev]);
+      setShowForm(false);
+    } catch (error) {
+      console.error('Error adding holding:', error);
+    }
+  };
+
+  const handleEditHolding = async (id, updatedData) => {
+    try {
+      setHoldings(prev => 
+        prev.map(holding => 
+          holding.id === id 
+            ? { ...holding, ...updatedData, updatedAt: new Date().toISOString() }
+            : holding
+        )
+      );
+      setEditingHolding(null);
+    } catch (error) {
+      console.error('Error editing holding:', error);
+    }
+  };
+
+  const handleDeleteHolding = async (id) => {
+    try {
+      setHoldings(prev => prev.filter(holding => holding.id !== id));
+    } catch (error) {
+      console.error('Error deleting holding:', error);
+    }
+  };
+
+  const handleAddToWatchlist = async (watchlistData) => {
+    try {
+      const newItem = {
+        ...watchlistData,
+        id: Date.now().toString(),
+        addedDate: new Date().toISOString().split('T')[0],
+        timestamp: new Date().toISOString()
+      };
+      setWatchlist(prev => [newItem, ...prev]);
+    } catch (error) {
+      console.error('Error adding to watchlist:', error);
+    }
+  };
+
+  const handleRemoveFromWatchlist = async (id) => {
+    try {
+      setWatchlist(prev => prev.filter(item => item.id !== id));
+    } catch (error) {
+      console.error('Error removing from watchlist:', error);
+    }
+  };
+
+  const totalValue = holdings.reduce((sum, holding) => sum + holding.totalValue, 0);
+  const totalGainLoss = holdings.reduce((sum, holding) => sum + holding.gainLoss, 0);
+  const totalGainLossPercent = totalValue > 0 ? (totalGainLoss / (totalValue - totalGainLoss)) * 100 : 0;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background-primary flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-200 border-t-primary-600 mx-auto mb-4"></div>
+          <ThemedText variant="body" className="text-text-secondary">Loading investment data...</ThemedText>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+    <div className="min-h-screen bg-background-primary">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <ThemedText variant="h1" className="text-white mb-2">
+                Investment Portfolio
+              </ThemedText>
+              <ThemedText variant="body" className="text-purple-100">
+                Track your investments and watchlist
+              </ThemedText>
+            </div>
+            <ThemedButton
+              onClick={() => setShowForm(true)}
+              variant="outline"
+              className="bg-white/20 border-white text-white hover:bg-white hover:text-purple-600"
+            >
+              <Plus className="w-5 h-5 mr-2" />
+              Add Holding
+            </ThemedButton>
+          </div>
+        </div>
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Investment Portfolio</h1>
-            <p className="text-gray-600">Track and manage your investment performance</p>
-          </div>
-          <div className="flex space-x-3">
-            <button className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors duration-200">
-              <Eye className="mr-2 h-4 w-4" />
-              Analyze
-            </button>
-            <button className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all duration-300">
-              <Plus className="mr-2 h-5 w-5" />
-              Invest
-            </button>
-          </div>
-        </div>
-
-        {/* Portfolio Overview */}
+        {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <ThemedCard className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Portfolio Value</p>
-                <p className="text-2xl font-bold text-gray-900">${portfolio.totalValue.toLocaleString()}</p>
+                <ThemedText variant="small" className="text-text-secondary mb-1">
+                  Total Value
+                </ThemedText>
+                <ThemedText variant="h3" className="text-purple-600 font-bold">
+                  ${totalValue.toLocaleString()}
+                </ThemedText>
               </div>
-              <div className="p-3 bg-blue-100 rounded-xl">
-                <DollarSign className="h-6 w-6 text-blue-600" />
-              </div>
+              <Wallet className="w-8 h-8 text-purple-600" />
             </div>
-          </div>
+          </ThemedCard>
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <ThemedCard className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Gain</p>
-                <p className="text-2xl font-bold text-green-600">+${portfolio.totalGain.toLocaleString()}</p>
-                <p className="text-sm text-green-600 font-medium">+{portfolio.gainPercentage}%</p>
+                <ThemedText variant="small" className="text-text-secondary mb-1">
+                  Total Gain/Loss
+                </ThemedText>
+                <ThemedText variant="h3" className={`font-bold ${totalGainLoss >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  ${totalGainLoss.toFixed(2)}
+                </ThemedText>
               </div>
-              <div className="p-3 bg-green-100 rounded-xl">
-                <TrendingUp className="h-6 w-6 text-green-600" />
-              </div>
+              {totalGainLoss >= 0 ? (
+                <TrendingUp className="w-8 h-8 text-green-600" />
+              ) : (
+                <TrendingDown className="w-8 h-8 text-red-600" />
+              )}
             </div>
-          </div>
+          </ThemedCard>
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <ThemedCard className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Today's Change</p>
-                <p className={`text-2xl font-bold ${portfolio.dayChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {portfolio.dayChange >= 0 ? '+' : ''}${portfolio.dayChange}
-                </p>
-                <p className={`text-sm font-medium ${portfolio.dayChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {portfolio.dayChange >= 0 ? '+' : ''}{portfolio.dayChangePercentage}%
-                </p>
+                <ThemedText variant="small" className="text-text-secondary mb-1">
+                  Gain/Loss %
+                </ThemedText>
+                <ThemedText variant="h3" className={`font-bold ${totalGainLossPercent >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {totalGainLossPercent.toFixed(2)}%
+                </ThemedText>
               </div>
-              <div className={`p-3 rounded-xl ${portfolio.dayChange >= 0 ? 'bg-green-100' : 'bg-red-100'}`}>
-                {portfolio.dayChange >= 0 ? (
-                  <TrendingUp className="h-6 w-6 text-green-600" />
-                ) : (
-                  <TrendingDown className="h-6 w-6 text-red-600" />
-                )}
-              </div>
+              <BarChart3 className="w-8 h-8 text-blue-600" />
             </div>
-          </div>
+          </ThemedCard>
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <ThemedCard className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Holdings</p>
-                <p className="text-2xl font-bold text-gray-900">{holdings.length}</p>
-                <p className="text-sm text-gray-500">Stocks</p>
+                <ThemedText variant="small" className="text-text-secondary mb-1">
+                  Holdings
+                </ThemedText>
+                <ThemedText variant="h3" className="text-indigo-600 font-bold">
+                  {holdings.length}
+                </ThemedText>
               </div>
-              <div className="p-3 bg-purple-100 rounded-xl">
-                <PieChart className="h-6 w-6 text-purple-600" />
-              </div>
+              <PieChart className="w-8 h-8 text-indigo-600" />
             </div>
-          </div>
+          </ThemedCard>
         </div>
 
-        {/* Holdings Table */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-8">
-          <div className="px-6 py-4 border-b border-gray-100">
-            <h2 className="text-lg font-semibold text-gray-900">Your Holdings</h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Stock
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Shares
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Price
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Value
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Gain/Loss
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Allocation
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Action
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {holdings.map((holding) => (
-                  <tr key={holding.symbol} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div>
-                        <div className="text-sm font-medium text-gray-900">{holding.symbol}</div>
-                        <div className="text-sm text-gray-500">{holding.name}</div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {holding.shares}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      ${holding.currentPrice}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      ${holding.totalValue.toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className={`text-sm font-medium ${holding.gain >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {holding.gain >= 0 ? '+' : ''}${Math.abs(holding.gain).toFixed(2)}
-                      </div>
-                      <div className={`text-xs ${holding.gain >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {holding.gain >= 0 ? '+' : ''}{holding.gainPercentage}%
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="w-16 bg-gray-200 rounded-full h-2 mr-2">
-                          <div
-                            className="bg-blue-600 h-2 rounded-full"
-                            style={{ width: `${holding.allocation * 5}%` }}
-                          />
+        {/* Tab Navigation */}
+        <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg mb-8">
+          <button
+            onClick={() => setActiveTab('portfolio')}
+            className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              activeTab === 'portfolio'
+                ? 'bg-white text-purple-600 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <Wallet className="h-4 w-4 inline mr-2" />
+            Portfolio
+          </button>
+          <button
+            onClick={() => setActiveTab('watchlist')}
+            className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              activeTab === 'watchlist'
+                ? 'bg-white text-purple-600 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <Star className="h-4 w-4 inline mr-2" />
+            Watchlist
+          </button>
+          <button
+            onClick={() => setActiveTab('analytics')}
+            className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              activeTab === 'analytics'
+                ? 'bg-white text-purple-600 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4 inline mr-2" />
+            Analytics
+          </button>
+        </div>
+
+        {/* Tab Content */}
+        <AnimatePresence mode="wait">
+          {activeTab === 'portfolio' && (
+            <motion.div
+              key="portfolio"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.2 }}
+            >
+              <StockTracking
+                onAddHolding={handleAddHolding}
+                onEditHolding={handleEditHolding}
+                onDeleteHolding={handleDeleteHolding}
+                onAddToWatchlist={handleAddToWatchlist}
+                onRemoveFromWatchlist={handleRemoveFromWatchlist}
+                holdings={holdings}
+                watchlist={watchlist}
+              />
+            </motion.div>
+          )}
+
+          {activeTab === 'watchlist' && (
+            <motion.div
+              key="watchlist"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ThemedCard className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <ThemedText variant="h3">Watchlist</ThemedText>
+                  <ThemedButton
+                    onClick={() => setShowForm(true)}
+                    size="sm"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add to Watchlist
+                  </ThemedButton>
+                </div>
+
+                <div className="space-y-4">
+                  {watchlist.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between p-4 bg-background-secondary rounded-lg">
+                      <div className="flex items-center space-x-4">
+                        <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                          <Star className="w-5 h-5 text-purple-600" />
                         </div>
-                        <span className="text-sm text-gray-600">{holding.allocation}%</span>
+                        <div>
+                          <ThemedText variant="body" className="font-medium">
+                            {item.symbol} - {item.companyName}
+                          </ThemedText>
+                          <ThemedText variant="small" className="text-text-secondary">
+                            Added: {item.addedDate}
+                          </ThemedText>
+                        </div>
                       </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-blue-600 hover:text-blue-900 transition-colors duration-200">
-                        View
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                      <div className="flex items-center space-x-4">
+                        <div className="text-right">
+                          <ThemedText variant="body" className="font-bold">
+                            ${item.currentPrice}
+                          </ThemedText>
+                          <ThemedText variant="small" className={item.priceChange >= 0 ? 'text-green-600' : 'text-red-600'}>
+                            {item.priceChange >= 0 ? '+' : ''}{item.priceChange} ({item.priceChangePercent.toFixed(2)}%)
+                          </ThemedText>
+                        </div>
+                        <button
+                          onClick={() => handleRemoveFromWatchlist(item.id)}
+                          className="p-2 hover:bg-background-primary rounded-lg transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4 text-red-600" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ThemedCard>
+            </motion.div>
+          )}
 
-        {/* Investment Education */}
-        <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl p-6 border border-blue-100">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-gray-900">📚 Investment Learning</h2>
-            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center">
-              View All
-              <ArrowUpRight className="ml-1 h-4 w-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white rounded-xl p-4 border border-gray-100">
-              <h3 className="font-semibold text-gray-900 mb-2">Diversification Basics</h3>
-              <p className="text-sm text-gray-600 mb-3">Learn how to spread risk across different investments</p>
-              <button className="text-blue-600 text-sm font-medium hover:text-blue-700">Read More →</button>
-            </div>
-            <div className="bg-white rounded-xl p-4 border border-gray-100">
-              <h3 className="font-semibold text-gray-900 mb-2">Dollar-Cost Averaging</h3>
-              <p className="text-sm text-gray-600 mb-3">Invest regularly to reduce market timing risk</p>
-              <button className="text-blue-600 text-sm font-medium hover:text-blue-700">Read More →</button>
-            </div>
-            <div className="bg-white rounded-xl p-4 border border-gray-100">
-              <h3 className="font-semibold text-gray-900 mb-2">Risk Management</h3>
-              <p className="text-sm text-gray-600 mb-3">Understand and manage investment risks effectively</p>
-              <button className="text-blue-600 text-sm font-medium hover:text-blue-700">Read More →</button>
-            </div>
-          </div>
-        </div>
+          {activeTab === 'analytics' && (
+            <motion.div
+              key="analytics"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.2 }}
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <ThemedCard className="p-6">
+                  <ThemedText variant="h3" className="mb-4">Portfolio Allocation</ThemedText>
+                  <div className="space-y-3">
+                    {holdings.map((holding) => {
+                      const percentage = (holding.totalValue / totalValue) * 100;
+                      return (
+                        <div key={holding.id} className="flex items-center justify-between">
+                          <div className="flex items-center space-x-3">
+                            <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
+                            <ThemedText variant="body">{holding.symbol}</ThemedText>
+                          </div>
+                          <ThemedText variant="body" className="font-medium">
+                            {percentage.toFixed(1)}%
+                          </ThemedText>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </ThemedCard>
+
+                <ThemedCard className="p-6">
+                  <ThemedText variant="h3" className="mb-4">Performance Summary</ThemedText>
+                  <div className="space-y-4">
+                    <div className="flex justify-between">
+                      <ThemedText variant="body">Best Performer:</ThemedText>
+                      <ThemedText variant="body" className="font-medium text-green-600">
+                        {holdings.length > 0 ? holdings.reduce((best, current) => 
+                          current.gainLossPercent > best.gainLossPercent ? current : best
+                        ).symbol : 'N/A'}
+                      </ThemedText>
+                    </div>
+                    <div className="flex justify-between">
+                      <ThemedText variant="body">Worst Performer:</ThemedText>
+                      <ThemedText variant="body" className="font-medium text-red-600">
+                        {holdings.length > 0 ? holdings.reduce((worst, current) => 
+                          current.gainLossPercent < worst.gainLossPercent ? current : worst
+                        ).symbol : 'N/A'}
+                      </ThemedText>
+                    </div>
+                    <div className="flex justify-between">
+                      <ThemedText variant="body">Total Holdings:</ThemedText>
+                      <ThemedText variant="body" className="font-medium">
+                        {holdings.length}
+                      </ThemedText>
+                    </div>
+                  </div>
+                </ThemedCard>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

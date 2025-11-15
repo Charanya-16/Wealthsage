@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import OpportunityCard from './OpportunityCard';
 import LoadingSpinner from './LoadingSpinner';
 import { opportunitiesAPI } from '../services/api';
 
-const ProgressiveOpportunityGrid = ({ 
-  category, 
-  searchQuery, 
-  onSave, 
-  isOpportunitySaved 
+const ProgressiveOpportunityGrid = ({
+  category,
+  searchQuery,
+  onSave,
+  isOpportunitySaved,
+  onTotalCountChange
 }) => {
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -18,7 +18,7 @@ const ProgressiveOpportunityGrid = ({
   const [currentOffset, setCurrentOffset] = useState(0);
   const [totalLoaded, setTotalLoaded] = useState(0);
 
-  const BATCH_SIZE = 5;
+  const BATCH_SIZE = 10; // Load 10 items at a time
 
   // Load initial batch
   const loadInitialBatch = useCallback(async () => {
@@ -27,6 +27,7 @@ const ProgressiveOpportunityGrid = ({
     setOpportunities([]);
     setCurrentOffset(0);
     setTotalLoaded(0);
+    setHasMore(true);
 
     try {
       const data = await opportunitiesAPI.getOpportunities(category, BATCH_SIZE, 0);
@@ -37,49 +38,48 @@ const ProgressiveOpportunityGrid = ({
       setCurrentOffset(data.nextOffset || BATCH_SIZE);
       setTotalLoaded(batch.length);
 
-      // Auto-load next batches with delay
-      if (data.hasMore) {
-        setTimeout(() => loadNextBatch(data.nextOffset || BATCH_SIZE), 1000);
+      // Notify parent of total count
+      if (onTotalCountChange) {
+        onTotalCountChange(data.total || batch.length);
       }
+
+      // NO auto-loading - user clicks button to load more
     } catch (err) {
-      setError(err.message);
+      console.error('Error loading opportunities from backend:', err);
+      setError(err.message || 'Failed to fetch opportunities. Please try again later.');
+      setOpportunities([]);
     } finally {
       setLoading(false);
     }
-  }, [category]);
+  }, [category, onTotalCountChange]);
 
-  // Load next batch
-  const loadNextBatch = useCallback(async (offset) => {
+  // Load next batch - only when button is clicked
+  const loadNextBatch = useCallback(async () => {
     if (!hasMore || loadingMore) return;
 
     setLoadingMore(true);
+    setError(null);
+    
     try {
-      const data = await opportunitiesAPI.getOpportunities(category, BATCH_SIZE, offset);
+      const data = await opportunitiesAPI.getOpportunities(category, BATCH_SIZE, currentOffset);
       const batch = data.opportunities || [];
       
       if (batch.length > 0) {
-        // Add batch with animation delay
-        setTimeout(() => {
-          setOpportunities(prev => [...prev, ...batch]);
-          setHasMore(data.hasMore || false);
-          setCurrentOffset(data.nextOffset || offset + BATCH_SIZE);
-          setTotalLoaded(prev => prev + batch.length);
-
-          // Auto-load next batch if available
-          if (data.hasMore) {
-            setTimeout(() => loadNextBatch(data.nextOffset || offset + BATCH_SIZE), 1500);
-          }
-        }, 300);
+        setOpportunities(prev => [...prev, ...batch]);
+        setHasMore(data.hasMore || false);
+        setCurrentOffset(data.nextOffset || currentOffset + BATCH_SIZE);
+        setTotalLoaded(prev => prev + batch.length);
       } else {
         setHasMore(false);
       }
     } catch (err) {
       console.error('Error loading more opportunities:', err);
+      setError(err.message || 'Failed to load more opportunities.');
       setHasMore(false);
     } finally {
       setLoadingMore(false);
     }
-  }, [category, hasMore, loadingMore]);
+  }, [category, hasMore, loadingMore, currentOffset]);
 
   // Filter opportunities based on search
   const filteredOpportunities = opportunities.filter(opp => {
@@ -95,7 +95,8 @@ const ProgressiveOpportunityGrid = ({
   // Load initial data when category changes
   useEffect(() => {
     loadInitialBatch();
-  }, [loadInitialBatch]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category]);
 
   // Handle search changes
   useEffect(() => {
@@ -134,44 +135,18 @@ const ProgressiveOpportunityGrid = ({
 
   return (
     <div className="space-y-6">
-      {/* Progress Indicator */}
-      {(loading || loadingMore || hasMore) && (
-        <div className="text-center">
-          <div className="inline-flex items-center space-x-2 px-4 py-2 bg-primary-50 rounded-full">
-            {loadingMore && <LoadingSpinner size="sm" />}
-            <span className="text-sm text-primary-600 font-medium">
-              {loading ? 'Loading opportunities...' : 
-               loadingMore ? `Loading more... (${totalLoaded} loaded)` :
-               hasMore ? `${totalLoaded} loaded, more coming...` : 
-               `All ${totalLoaded} opportunities loaded`}
-            </span>
-          </div>
-        </div>
-      )}
 
       {/* Opportunities Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <AnimatePresence>
-          {filteredOpportunities.map((opportunity, index) => (
-            <motion.div
-              key={opportunity.id}
-              initial={{ opacity: 0, y: 20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -20, scale: 0.95 }}
-              transition={{ 
-                duration: 0.4, 
-                delay: (index % BATCH_SIZE) * 0.1,
-                ease: "easeOut"
-              }}
-            >
-              <OpportunityCard
-                opportunity={opportunity}
-                onSave={onSave}
-                isSaved={isOpportunitySaved(opportunity.id)}
-              />
-            </motion.div>
-          ))}
-        </AnimatePresence>
+        {filteredOpportunities.map((opportunity, index) => (
+          <div key={opportunity.id}>
+            <OpportunityCard
+              opportunity={opportunity}
+              onSave={onSave}
+              isSaved={isOpportunitySaved(opportunity.id)}
+            />
+          </div>
+        ))}
       </div>
 
       {/* No Results */}
@@ -187,15 +162,33 @@ const ProgressiveOpportunityGrid = ({
         </div>
       )}
 
-      {/* Load More Button (Manual) */}
+      {/* Load More Button */}
       {!loading && !loadingMore && hasMore && (
         <div className="text-center">
           <button
-            onClick={() => loadNextBatch(currentOffset)}
-            className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+            onClick={loadNextBatch}
+            disabled={loadingMore}
+            className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Load More Opportunities
+            Load More ({totalLoaded} loaded)
           </button>
+        </div>
+      )}
+
+      {/* Loading more indicator */}
+      {loadingMore && (
+        <div className="text-center py-4">
+          <LoadingSpinner size="sm" />
+          <p className="text-sm text-text-secondary mt-2">Loading more opportunities...</p>
+        </div>
+      )}
+
+      {/* End message */}
+      {!loading && !hasMore && opportunities.length > 0 && (
+        <div className="text-center py-6">
+          <p className="text-sm text-text-secondary">
+            All opportunities loaded • {totalLoaded} total
+          </p>
         </div>
       )}
     </div>

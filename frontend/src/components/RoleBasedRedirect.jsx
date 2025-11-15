@@ -19,7 +19,7 @@ const getDashboardUrl = (role) => {
     'homemaker': '/dashboard/homemaker',
     'elderly': '/dashboard/elderly',
     'elder': '/dashboard/elderly',
-    'adult': '/dashboard/other'
+    'adult': '/dashboard/adult'
   };
 
   return roleMap[roleLower] || '/dashboard/student';

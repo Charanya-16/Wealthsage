@@ -1,6 +1,22 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, Mail, Phone, MapPin, Heart, ExternalLink } from 'lucide-react';
+import { motion } from 'framer-motion';
+import {
+  Sparkles,
+  Mail,
+  Phone,
+  MapPin,
+  Heart,
+  ExternalLink,
+  GraduationCap,
+  Github,
+  Linkedin,
+  Twitter,
+  Shield,
+  HelpCircle,
+  FileText
+} from 'lucide-react';
+import { ThemedText } from './ThemeProvider';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();

@@ -9,9 +9,15 @@ const api = axios.create({
   },
 });
 
-// Add request interceptor for logging
+// Add request interceptor for authentication and logging
 api.interceptors.request.use(
   (config) => {
+    // Add authentication headers if session token exists
+    const sessionToken = localStorage.getItem('session_token');
+    if (sessionToken) {
+      config.headers['Authorization'] = `Bearer ${sessionToken}`;
+      config.headers['X-Session-Token'] = sessionToken;
+    }
     console.log(`Making ${config.method?.toUpperCase()} request to ${config.url}`);
     return config;
   },
@@ -60,15 +66,14 @@ function mapCategoryToBackend(category) {
 export const opportunitiesAPI = {
   // Fetch opportunities by category with progressive loading
   getOpportunities: async (category, batchSize = 5, offset = 0) => {
-    try {
-      if (category) {
-        // Convert frontend category format to backend format
-        const backendCategory = mapCategoryToBackend(category);
-
-        const response = await api.get(`/opportunities/${backendCategory}`);
-
-        // Handle the backend response format: {category: "...", opportunities: [...]}
+    // Handle "all" category by using 'auto' to get role-based opportunities
+    // Backend will automatically determine the appropriate category based on user role
+    if (!category || category === 'all') {
+      try {
+        // Use 'auto' to get role-appropriate opportunities
+        const response = await api.get('/opportunities/auto');
         let allOpportunities = [];
+        
         if (response.data && response.data.opportunities) {
           allOpportunities = response.data.opportunities;
         } else if (Array.isArray(response.data)) {
@@ -86,158 +91,60 @@ export const opportunitiesAPI = {
           total: allOpportunities.length,
           nextOffset: endIndex
         };
-      } else {
-        // For "all" category, return mock data with progressive loading
-        const allMockData = getMockOpportunities();
-        const startIndex = offset;
-        const endIndex = offset + batchSize;
-        const batch = allMockData.slice(startIndex, endIndex);
-
-        return {
-          opportunities: batch,
-          hasMore: endIndex < allMockData.length,
-          total: allMockData.length,
-          nextOffset: endIndex
-        };
+      } catch (error) {
+        throw new Error('Failed to fetch all opportunities');
       }
-    } catch (error) {
-      // Return mock data as fallback with progressive loading
-      const allMockData = getMockOpportunities(category);
-      const startIndex = offset;
-      const endIndex = offset + batchSize;
-      const batch = allMockData.slice(startIndex, endIndex);
-
-      return {
-        opportunities: batch,
-        hasMore: endIndex < allMockData.length,
-        total: allMockData.length,
-        nextOffset: endIndex
-      };
     }
+
+    // Convert frontend category format to backend format
+    const backendCategory = mapCategoryToBackend(category);
+    const response = await api.get(`/opportunities/${backendCategory}`);
+
+    // Handle the backend response format: {category: "...", opportunities: [...]}
+    let allOpportunities = [];
+    if (response.data && response.data.opportunities) {
+      allOpportunities = response.data.opportunities;
+    } else if (Array.isArray(response.data)) {
+      allOpportunities = response.data;
+    }
+
+    // Implement progressive loading - return batch
+    const startIndex = offset;
+    const endIndex = offset + batchSize;
+    const batch = allOpportunities.slice(startIndex, endIndex);
+
+    return {
+      opportunities: batch,
+      hasMore: endIndex < allOpportunities.length,
+      total: allOpportunities.length,
+      nextOffset: endIndex
+    };
   },
 
   // Search opportunities (if backend supports it)
   searchOpportunities: async (category, query) => {
-    try {
-      // For search, get all opportunities first (without batching)
-      const response = await api.get(`/opportunities/${mapCategoryToBackend(category)}`);
+    // For search, get all opportunities first (without batching)
+    const response = await api.get(`/opportunities/${mapCategoryToBackend(category)}`);
 
-      let allOpportunities = [];
-      if (response.data && response.data.opportunities) {
-        allOpportunities = response.data.opportunities;
-      } else if (Array.isArray(response.data)) {
-        allOpportunities = response.data;
-      }
-
-      if (!query) return { opportunities: allOpportunities };
-
-      // Filter opportunities by search query
-      const searchLower = query.toLowerCase();
-      const filtered = allOpportunities.filter(opp =>
-        opp.title?.toLowerCase().includes(searchLower) ||
-        opp.description?.toLowerCase().includes(searchLower) ||
-        opp.source?.toLowerCase().includes(searchLower)
-      );
-
-      return { opportunities: filtered };
-    } catch (error) {
-      // Return filtered mock data as fallback
-      const mockData = getMockOpportunities(category);
-      if (!query) return { opportunities: mockData };
-
-      const searchLower = query.toLowerCase();
-      const filtered = mockData.filter(opp =>
-        opp.title?.toLowerCase().includes(searchLower) ||
-        opp.description?.toLowerCase().includes(searchLower) ||
-        opp.source?.toLowerCase().includes(searchLower)
-      );
-
-      return { opportunities: filtered };
+    let allOpportunities = [];
+    if (response.data && response.data.opportunities) {
+      allOpportunities = response.data.opportunities;
+    } else if (Array.isArray(response.data)) {
+      allOpportunities = response.data;
     }
+
+    if (!query) return { opportunities: allOpportunities };
+
+    // Filter opportunities by search query
+    const searchLower = query.toLowerCase();
+    const filtered = allOpportunities.filter(opp =>
+      opp.title?.toLowerCase().includes(searchLower) ||
+      opp.description?.toLowerCase().includes(searchLower) ||
+      opp.source?.toLowerCase().includes(searchLower)
+    );
+
+    return { opportunities: filtered };
   }
 };
-
-// Mock data fallback function
-function getMockOpportunities(category, searchQuery) {
-  const mockData = [
-    {
-      id: 1,
-      title: "Google Summer of Code 2024",
-      description: "Work on open source projects with Google mentorship",
-      link: "https://summerofcode.withgoogle.com/",
-      source: "Google",
-      deadline: "2024-04-02",
-      type: "hackathon",
-      relevance_score: 0.95
-    },
-    {
-      id: 2,
-      title: "Merit-Based Academic Scholarship",
-      description: "Full tuition coverage for academic excellence",
-      link: "https://example.com/scholarship",
-      source: "University",
-      deadline: "2024-03-15",
-      type: "scholarship",
-      relevance_score: 0.90
-    },
-    {
-      id: 3,
-      title: "React Developer - Remote",
-      description: "Build modern web applications for startup",
-      link: "https://example.com/freelance",
-      source: "Freelance Platform",
-      deadline: "2024-02-28",
-      type: "freelance",
-      relevance_score: 0.85
-    },
-    {
-      id: 4,
-      title: "Tech Career Fair 2024",
-      description: "Network with top tech companies",
-      link: "https://example.com/career-fair",
-      source: "Career Center",
-      deadline: "2024-03-10",
-      type: "event",
-      relevance_score: 0.80
-    },
-    {
-      id: 5,
-      title: "NASA Space Apps Challenge",
-      description: "48-hour global hackathon solving space challenges",
-      link: "https://spaceappschallenge.org/",
-      source: "NASA",
-      deadline: "2024-04-15",
-      type: "hackathon",
-      relevance_score: 0.92
-    },
-    {
-      id: 6,
-      title: "Women in Tech Scholarship",
-      description: "Supporting women pursuing technology careers",
-      link: "https://example.com/women-tech",
-      source: "Tech Foundation",
-      deadline: "2024-05-01",
-      type: "scholarship",
-      relevance_score: 0.88
-    }
-  ];
-
-  // Filter by category if specified
-  let filtered = mockData;
-  if (category) {
-    filtered = filtered.filter(item => item.type === category);
-  }
-
-  // Filter by search query if specified
-  if (searchQuery) {
-    const query = searchQuery.toLowerCase();
-    filtered = filtered.filter(item =>
-      item.title.toLowerCase().includes(query) ||
-      item.description.toLowerCase().includes(query)
-    );
-  }
-
-  return filtered;
-}
 
 export default api;

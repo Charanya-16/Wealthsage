@@ -68,7 +68,7 @@ const LandingPage = () => {
   return (
     <div className="min-h-screen bg-background-primary">
       {/* Navigation */}
-      <nav className="relative z-50 bg-background-secondary/90 backdrop-blur-md border-b border-primary-100">
+      <nav className="relative z-50 bg-background-secondary/90 backdrop-blur-md border-b border-primary-100 py-2">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-18">
             <div className="flex items-center space-x-4">

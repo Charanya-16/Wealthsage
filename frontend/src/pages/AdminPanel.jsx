@@ -1,192 +1,599 @@
-import React, { useState } from 'react';
-import { Download, Users, FileSpreadsheet, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import adminService from '../services/adminService';
 
 const AdminPanel = () => {
-  const [loading, setLoading] = useState(false);
-  const [exportResult, setExportResult] = useState(null);
+  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('overview');
+  const [adminData, setAdminData] = useState(null);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  useEffect(() => {
+    // Check if user is admin
+    if (!adminService.isAdmin()) {
+      navigate('/dashboard');
+      return;
+    }
 
-  const exportUsers = async () => {
-    setLoading(true);
-    setError('');
-    setExportResult(null);
+    loadAdminData();
+  }, [navigate]);
 
+  const loadAdminData = async () => {
     try {
-      const response = await fetch(`${API_URL}/api/admin/export-users`);
-      
-      if (!response.ok) {
-        throw new Error(`Export failed: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setExportResult(data);
-      
-      // Auto-download the file
-      if (data.download_url) {
-        const downloadUrl = `${API_URL}${data.download_url}`;
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = data.file_path.split('/').pop();
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
-
-    } catch (err) {
-      console.error('Export error:', err);
-      setError(err.message);
+      setIsLoading(true);
+      const data = await adminService.getAdminDashboard();
+      setAdminData(data);
+    } catch (error) {
+      console.error('Error loading admin data:', error);
+      setError('Failed to load admin data');
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   };
 
-  const downloadFile = (downloadUrl, filename) => {
-    const fullUrl = `${API_URL}${downloadUrl}`;
-    const link = document.createElement('a');
-    link.href = fullUrl;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleExportUsers = async () => {
+    try {
+      setIsLoading(true);
+      const exportData = await adminService.exportUsers();
+      
+      if (exportData.download_url) {
+        await adminService.downloadFile(exportData.download_url.split('/').pop());
+        setMessage('Users exported successfully!');
+      }
+    } catch (error) {
+      console.error('Error exporting users:', error);
+      setError('Failed to export users');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
+  const tabs = [
+    { id: 'overview', name: 'Overview', icon: '📊' },
+    { id: 'users', name: 'Users', icon: '👥' },
+    { id: 'financial', name: 'Financial', icon: '💰' },
+    { id: 'system', name: 'System', icon: '⚙️' },
+    { id: 'security', name: 'Security', icon: '🔒' },
+    { id: 'logs', name: 'Logs', icon: '📝' }
+  ];
+
+  if (isLoading && !adminData) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-indigo-600"></div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 p-8">
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
           {/* Header */}
-          <div className="flex items-center justify-between mb-8">
+        <div className="bg-white shadow rounded-lg mb-6">
+          <div className="px-4 py-5 sm:p-6">
+            <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-                <Users className="w-8 h-8 text-blue-600" />
-                Admin Panel
-              </h1>
-              <p className="text-gray-600 mt-2">Manage users and export data</p>
-            </div>
-            
-            <div className="text-right">
-              <p className="text-sm text-gray-500">WealthSage</p>
-              <p className="text-xs text-gray-400">User Management</p>
-            </div>
+                <h1 className="text-2xl font-bold text-gray-900">Admin Panel</h1>
+                <p className="text-gray-600">System administration and monitoring</p>
           </div>
-
-          {/* Export Section */}
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 mb-8">
-            <h2 className="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
-              <FileSpreadsheet className="w-5 h-5 text-green-600" />
-              Export Users to Excel
-            </h2>
-            
-            <p className="text-gray-600 mb-6">
-              Export all user data including profiles, roles, and financial information to an Excel file 
-              with multiple sheets for easy analysis.
-            </p>
-
-            <div className="flex gap-4">
               <button
-                onClick={exportUsers}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-all duration-200 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => navigate('/dashboard')}
+                className="text-indigo-600 hover:text-indigo-500"
               >
-                {loading ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    Exporting...
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-4 h-4" />
-                    Export All Users
-                  </>
-                )}
+                ← Back to Dashboard
               </button>
             </div>
           </div>
+        </div>
 
-          {/* Results Section */}
+        {message && (
+          <div className="mb-4 rounded-md bg-green-50 p-4">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div className="ml-3">
+                <p className="text-sm font-medium text-green-800">{message}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
           {error && (
-            <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
+          <div className="mb-4 rounded-md bg-red-50 p-4">
               <div className="flex">
+              <div className="flex-shrink-0">
+                <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                </svg>
+              </div>
                 <div className="ml-3">
-                  <h3 className="text-sm font-medium text-red-800">Export Error</h3>
-                  <p className="text-sm text-red-700 mt-1">{error}</p>
-                </div>
+                <p className="text-sm font-medium text-red-800">{error}</p>
+              </div>
               </div>
             </div>
           )}
 
-          {exportResult && (
-            <div className="bg-green-50 border-l-4 border-green-500 p-4 mb-6">
-              <div className="flex items-start">
-                <div className="ml-3 flex-1">
-                  <h3 className="text-sm font-medium text-green-800">Export Successful!</h3>
-                  <p className="text-sm text-green-700 mt-1">{exportResult.message}</p>
-                  
-                  {exportResult.download_url && (
-                    <div className="mt-3">
+        {/* Tabs */}
+        <div className="bg-white shadow rounded-lg mb-6">
+          <div className="border-b border-gray-200">
+            <nav className="-mb-px flex space-x-8 px-6">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                    activeTab === tab.id
+                      ? 'border-indigo-500 text-indigo-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  <span className="mr-2">{tab.icon}</span>
+                  {tab.name}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </div>
+
+        {/* Tab Content */}
+        <div className="bg-white shadow rounded-lg">
+          <div className="px-4 py-5 sm:p-6">
+            {activeTab === 'overview' && (
+              <div className="space-y-6">
+                <h2 className="text-lg font-medium text-gray-900 mb-4">System Overview</h2>
+                
+                {/* System Stats */}
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-indigo-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">👥</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Total Users</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.users?.total_users || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">💰</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Total Income</dt>
+                            <dd className="text-lg font-medium text-gray-900">${adminData?.financial?.total_income?.toLocaleString() || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-red-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">💸</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Total Expenses</dt>
+                            <dd className="text-lg font-medium text-gray-900">${adminData?.financial?.total_expenses?.toLocaleString() || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">📊</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Net Worth</dt>
+                            <dd className="text-lg font-medium text-gray-900">${adminData?.financial?.net_worth?.toLocaleString() || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* System Health */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">System Health</h3>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <p className="text-sm text-gray-500">Database Status</p>
+                      <p className="text-lg font-medium text-green-600">Connected</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">API Status</p>
+                      <p className="text-lg font-medium text-green-600">Running</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Uptime</p>
+                      <p className="text-lg font-medium text-green-600">{adminData?.system?.system_uptime || '99.9%'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'users' && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-medium text-gray-900">User Management</h2>
                       <button
-                        onClick={() => downloadFile(exportResult.download_url, exportResult.file_path.split('/').pop())}
-                        className="text-green-600 hover:text-green-800 font-medium text-sm flex items-center gap-1"
+                    onClick={handleExportUsers}
+                    disabled={isLoading}
+                    className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
                       >
-                        <Download className="w-4 h-4" />
-                        Download Again
+                    {isLoading ? 'Exporting...' : 'Export Users'}
                       </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">👥</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Total Users</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.users?.total_users || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">✅</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Active Users</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.users?.active_users || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-yellow-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">🆕</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">New Today</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.users?.new_users_today || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* User Roles */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h3 className="text-lg font-medium text-gray-900 mb-4">User Roles Distribution</h3>
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+                    {Object.entries(adminData?.users?.user_roles || {}).map(([role, count]) => (
+                      <div key={role} className="text-center">
+                        <p className="text-2xl font-bold text-indigo-600">{count}</p>
+                        <p className="text-sm text-gray-500 capitalize">{role}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
                     </div>
                   )}
+
+            {activeTab === 'financial' && (
+              <div className="space-y-6">
+                <h2 className="text-lg font-medium text-gray-900">Financial Overview</h2>
+                
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">💰</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Total Income</dt>
+                            <dd className="text-lg font-medium text-gray-900">${adminData?.financial?.total_income?.toLocaleString() || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-red-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">💸</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Total Expenses</dt>
+                            <dd className="text-lg font-medium text-gray-900">${adminData?.financial?.total_expenses?.toLocaleString() || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">📊</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Net Worth</dt>
+                            <dd className="text-lg font-medium text-gray-900">${adminData?.financial?.net_worth?.toLocaleString() || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-purple-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">📈</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Investments</dt>
+                            <dd className="text-lg font-medium text-gray-900">${adminData?.financial?.total_investments?.toLocaleString() || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'system' && (
+              <div className="space-y-6">
+                <h2 className="text-lg font-medium text-gray-900">System Information</h2>
+                
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">💾</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Database Size</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.database?.database_size || '2.5 MB'}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">🔄</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">API Version</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.system?.api_version || '1.0.0'}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-yellow-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">⏰</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Last Backup</dt>
+                            <dd className="text-lg font-medium text-gray-900">
+                              {adminData?.database?.last_backup ? 
+                                new Date(adminData.database.last_backup).toLocaleDateString() : 
+                                'N/A'
+                              }
+                            </dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Features List */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="font-semibold text-gray-800 mb-3">📊 Excel Features</h3>
-              <ul className="text-sm text-gray-600 space-y-2">
-                <li>• Complete user profiles and data</li>
-                <li>• Multiple sheets (Users, Summary, Statistics)</li>
-                <li>• Professional formatting and styling</li>
-                <li>• Auto-generated on every signup</li>
-              </ul>
+            {activeTab === 'security' && (
+              <div className="space-y-6">
+                <h2 className="text-lg font-medium text-gray-900">Security Overview</h2>
+                
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-red-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">🚫</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Failed Logins</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.security?.failed_logins || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-yellow-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">🔒</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Blocked IPs</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.security?.blocked_ips || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
             </div>
 
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="font-semibold text-gray-800 mb-3">🔒 Data Included</h3>
-              <ul className="text-sm text-gray-600 space-y-2">
-                <li>• User registration details</li>
-                <li>• Role and university information</li>
-                <li>• Financial goals and savings</li>
-                <li>• Registration and login timestamps</li>
-              </ul>
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">🛡️</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">Security Score</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.security?.security_score || 85}/100</dd>
+                          </dl>
+                        </div>
+                      </div>
             </div>
           </div>
 
-          {/* File Location Info */}
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="font-semibold text-gray-800 mb-2">📁 File Storage</h3>
-            <p className="text-sm text-gray-600">
-              Excel files are automatically saved to the <code className="bg-gray-200 px-1 rounded">user_exports/</code> directory 
-              on the server. A master file <code className="bg-gray-200 px-1 rounded">wealthsage_all_users.xlsx</code> is 
-              updated every time a new user signs up.
+                  <div className="bg-white overflow-hidden shadow rounded-lg">
+                    <div className="p-5">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <div className="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+                            <span className="text-white text-sm font-medium">🔑</span>
+                          </div>
+                        </div>
+                        <div className="ml-5 w-0 flex-1">
+                          <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">2FA Enabled</dt>
+                            <dd className="text-lg font-medium text-gray-900">{adminData?.security?.two_factor_enabled || 0}</dd>
+                          </dl>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'logs' && (
+              <div className="space-y-6">
+                <h2 className="text-lg font-medium text-gray-900">System Logs</h2>
+                
+                <div className="bg-white shadow overflow-hidden sm:rounded-md">
+                  <ul className="divide-y divide-gray-200">
+                    {adminData?.logs?.logs?.map((log) => (
+                      <li key={log.id} className="px-6 py-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center">
+                            <div className={`flex-shrink-0 w-2 h-2 rounded-full ${
+                              log.level === 'ERROR' ? 'bg-red-500' :
+                              log.level === 'WARNING' ? 'bg-yellow-500' :
+                              'bg-green-500'
+                            }`}></div>
+                            <div className="ml-4">
+                              <p className="text-sm font-medium text-gray-900">{log.message}</p>
+                              <p className="text-sm text-gray-500">
+                                {new Date(log.timestamp).toLocaleString()}
+                                {log.user_id && ` • User: ${log.user_id}`}
+                                {log.ip_address && ` • IP: ${log.ip_address}`}
             </p>
           </div>
-
-          {/* Navigation */}
-          <div className="mt-8 flex gap-4">
-            <a
-              href="/"
-              className="text-blue-600 hover:text-blue-800 font-medium"
-            >
-              ← Back to Home
-            </a>
-            <a
-              href="/test-auth"
-              className="text-purple-600 hover:text-purple-800 font-medium"
-            >
-              Test Authentication →
-            </a>
+                          </div>
+                          <div className="flex items-center">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              log.level === 'ERROR' ? 'bg-red-100 text-red-800' :
+                              log.level === 'WARNING' ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-green-100 text-green-800'
+                            }`}>
+                              {log.level}
+                            </span>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './components/ThemeProvider';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleBasedRedirect from './components/RoleBasedRedirect';
@@ -18,8 +19,20 @@ const OtherRolesDashboard = lazy(() => import('./pages/OtherRolesDashboard'));
 const Login = lazy(() => import('./pages/auth/Login'));
 const Signup = lazy(() => import('./pages/auth/Signup'));
 const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
+const GoogleCallback = lazy(() => import('./pages/auth/GoogleCallback'));
 const TestAuth = lazy(() => import('./pages/TestAuth'));
 const AdminPanel = lazy(() => import('./pages/AdminPanel'));
+const TestPage = lazy(() => import('./pages/TestPage'));
+
+// Main pages
+const Income = lazy(() => import('./pages/Income'));
+const Budget = lazy(() => import('./pages/Budget'));
+const Investments = lazy(() => import('./pages/Investments'));
+const Savings = lazy(() => import('./pages/Savings'));
+const Rewards = lazy(() => import('./pages/Rewards'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Notifications = lazy(() => import('./pages/Notifications'));
 
 // Professional Loading component
 const PageLoader = () => (
@@ -40,10 +53,11 @@ const PageLoader = () => (
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <ThemeProvider>
-          <div className="min-h-screen">
-            <Suspense fallback={<PageLoader />}>
+      <LanguageProvider>
+        <Router>
+          <ThemeProvider>
+            <div className="min-h-screen">
+              <Suspense fallback={<PageLoader />}>
               <Routes>
               {/* Public Routes */}
               <Route path="/" element={
@@ -54,6 +68,10 @@ function App() {
               <Route path="/auth/login" element={<Login />} />
               <Route path="/auth/signup" element={<Signup />} />
               <Route path="/auth/forgot-password" element={<ForgotPassword />} />
+              {/* Reset Password routes (support both paths) */}
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/auth/reset-password" element={<ResetPassword />} />
+              <Route path="/auth/callback" element={<GoogleCallback />} />
               <Route path="/test-auth" element={<TestAuth />} />
               <Route path="/admin" element={<AdminPanel />} />
 
@@ -108,16 +126,57 @@ function App() {
                 </ProtectedRoute>
               } />
 
+              {/* Test page */}
+              <Route path="/test" element={<TestPage />} />
+
+              {/* Main Pages */}
+              <Route path="/income" element={
+                <ProtectedRoute>
+                  <Income />
+                </ProtectedRoute>
+              } />
+              <Route path="/budget" element={
+                <ProtectedRoute>
+                  <Budget />
+                </ProtectedRoute>
+              } />
+              <Route path="/investments" element={
+                <ProtectedRoute>
+                  <Investments />
+                </ProtectedRoute>
+              } />
+              <Route path="/savings" element={
+                <ProtectedRoute>
+                  <Savings />
+                </ProtectedRoute>
+              } />
+              <Route path="/rewards" element={
+                <ProtectedRoute>
+                  <Rewards />
+                </ProtectedRoute>
+              } />
+              <Route path="/profile" element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              } />
+              <Route path="/notifications" element={
+                <ProtectedRoute>
+                  <Notifications />
+                </ProtectedRoute>
+              } />
+
               {/* Legacy redirect */}
               <Route path="/dashboard" element={<Navigate to="/dashboard/student" replace />} />
 
               {/* Catch all - redirect to landing */}
               <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
-            </Suspense>
-          </div>
-        </ThemeProvider>
-      </Router>
+              </Suspense>
+            </div>
+          </ThemeProvider>
+        </Router>
+      </LanguageProvider>
     </AuthProvider>
   );
 }

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import {
   Search,
   Sparkles,
@@ -11,10 +10,16 @@ import {
 import { ThemedButton, ThemedText } from './ThemeProvider';
 import ProgressiveOpportunityGrid from './ProgressiveOpportunityGrid';
 
-const OpportunitiesSection = () => {
+const OpportunitiesSection = ({
+  onSavedOpportunitiesChange,
+  savedOpportunities: externalSavedOpportunities,
+  onTotalCountChange
+}) => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [savedOpportunities, setSavedOpportunities] = useState(new Set());
+  const [savedOpportunities, setSavedOpportunities] = useState(
+    externalSavedOpportunities || new Set()
+  );
 
 
 
@@ -45,6 +50,12 @@ const OpportunitiesSection = () => {
       } else {
         newSet.add(opportunityId);
       }
+
+      // Notify parent component of changes
+      if (onSavedOpportunitiesChange) {
+        onSavedOpportunitiesChange(newSet);
+      }
+
       return newSet;
     });
   };
@@ -59,12 +70,7 @@ const OpportunitiesSection = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-      >
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <ThemedText variant="h2" className="text-2xl font-bold mb-2 bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent">
             🚀 Opportunities
@@ -75,12 +81,7 @@ const OpportunitiesSection = () => {
         </div>
         
         {/* Search Bar */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="relative max-w-md w-full sm:w-auto"
-        >
+        <div className="relative max-w-md w-full sm:w-auto">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-text-tertiary transition-colors duration-200" />
           <input
             type="text"
@@ -89,27 +90,17 @@ const OpportunitiesSection = () => {
             onChange={(e) => handleSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-border-primary rounded-xl bg-background-secondary focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 hover:border-primary-300"
           />
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
 
       {/* Category Filters */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.2 }}
-        className="flex flex-wrap gap-2"
-      >
+      <div className="flex flex-wrap gap-2">
         {categories.map((category, index) => {
           const IconComponent = category.icon;
           const isActive = activeCategory === category.id;
 
           return (
-            <motion.div
-              key={category.id}
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4, delay: index * 0.1 }}
-            >
+            <div key={category.id}>
               <ThemedButton
                 variant={isActive ? 'primary' : 'ghost'}
                 size="sm"
@@ -123,10 +114,10 @@ const OpportunitiesSection = () => {
                 <IconComponent className="h-4 w-4" />
                 <span>{category.label}</span>
               </ThemedButton>
-            </motion.div>
+            </div>
           );
         })}
-      </motion.div>
+      </div>
 
       {/* Progressive Opportunities Grid */}
       <ProgressiveOpportunityGrid
@@ -134,6 +125,7 @@ const OpportunitiesSection = () => {
         searchQuery={searchQuery}
         onSave={handleSaveOpportunity}
         isOpportunitySaved={isOpportunitySaved}
+        onTotalCountChange={onTotalCountChange}
       />
     </div>
   );

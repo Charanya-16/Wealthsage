@@ -1,5 +1,0 @@
-
-problems
-  -add an extra file and local db for storing passwrd aand otehr stuff
-  -change the ui with realisitic once 
-  -check the usr pages again

@@ -160,10 +160,10 @@ class AuthService {
     return currentUser?.user?.role || null;
   }
 
-  // Reset password
+  // Forgot password (request reset email)
   async resetPassword(email) {
     try {
-      const response = await fetch(`${API_URL}/api/auth/reset-password`, {
+      const response = await fetch(`${API_URL}/api/auth/forgot-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -177,8 +177,114 @@ class AuthService {
 
       return await response.json();
     } catch (error) {
-      console.error('Password reset error:', error);
+      console.error('Forgot password error:', error);
       throw new Error('Failed to send password reset email');
+    }
+  }
+
+  // Google OAuth login
+  async googleSignIn(googleToken) {
+    try {
+      console.log('Attempting Google signin with token');
+
+      const response = await fetch(`${API_URL}/api/auth/google`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          token: googleToken
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || `HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const { user, session_token } = data;
+
+      // Store session data
+      localStorage.setItem('session_token', session_token);
+      localStorage.setItem('user_data', JSON.stringify(user));
+
+      console.log('Google signin successful:', user);
+      return { user, token: session_token };
+
+    } catch (error) {
+      console.error('Google signin error:', error);
+      throw new Error(error.message || 'Google signin failed. Please try again.');
+    }
+  }
+
+  // Send OTP
+  async sendOTP(phoneNumber) {
+    try {
+      console.log('Sending OTP to:', phoneNumber);
+
+      const response = await fetch(`${API_URL}/api/auth/send-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phone_number: phoneNumber
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || `HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      console.log('OTP sent successfully');
+      return data;
+
+    } catch (error) {
+      console.error('Send OTP error:', error);
+      throw new Error(error.message || 'Failed to send OTP. Please try again.');
+    }
+  }
+
+  // Verify OTP
+  async verifyOTP(phoneNumber, otp, userData = {}) {
+    try {
+      console.log('Verifying OTP for:', phoneNumber);
+
+      const response = await fetch(`${API_URL}/api/auth/verify-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phone_number: phoneNumber,
+          otp: otp,
+          first_name: userData.firstName || '',
+          last_name: userData.lastName || '',
+          role: userData.role || 'Student'
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || `HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const { user, session_token } = data;
+
+      // Store session data
+      localStorage.setItem('session_token', session_token);
+      localStorage.setItem('user_data', JSON.stringify(user));
+
+      console.log('OTP verification successful:', user);
+      return { user, token: session_token };
+
+    } catch (error) {
+      console.error('OTP verification error:', error);
+      throw new Error(error.message || 'OTP verification failed. Please try again.');
     }
   }
 }

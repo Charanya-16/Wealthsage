@@ -22,10 +22,10 @@ const Signup = () => {
   const navigate = useNavigate();
 
   const roles = [
-    { id: 'student', label: 'Student', icon: GraduationCap, description: 'Access income opportunities, budgeting tools, and financial education' },
-    { id: 'professional', label: 'Professional', icon: Briefcase, description: 'Advanced investment tracking and career-focused financial planning' },
-    { id: 'homemaker', label: 'Homemaker', icon: Home, description: 'Family budgeting, savings goals, and household financial management' },
-    { id: 'elderly', label: 'Elderly', icon: Users, description: 'Retirement planning, healthcare budgeting, and legacy planning' }
+    { id: 'Student', label: 'Student', icon: GraduationCap, description: 'Access income opportunities, budgeting tools, and financial education' },
+    { id: 'Professional', label: 'Professional', icon: Briefcase, description: 'Advanced investment tracking and career-focused financial planning' },
+    { id: 'Homemaker', label: 'Homemaker', icon: Home, description: 'Family budgeting, savings goals, and household financial management' },
+    { id: 'Elderly', label: 'Elderly', icon: Users, description: 'Retirement planning, healthcare budgeting, and legacy planning' }
   ];
 
   const handleInputChange = (e) => {
@@ -102,11 +102,18 @@ const Signup = () => {
       );
 
       // Navigate based on role
-      if (formData.role === 'Student') {
-        navigate('/dashboard/student');
-      } else {
-        navigate('/dashboard/other');
-      }
+      // Map roles to dashboard URLs
+      const roleMap = {
+        'Student': '/dashboard/student',
+        'Professional': '/dashboard/professional',
+        'Homemaker': '/dashboard/homemaker',
+        'Elderly': '/dashboard/elderly',
+        'Elder': '/dashboard/elderly',
+        'Adult': '/dashboard/adult'
+      };
+      
+      const dashboardUrl = roleMap[formData.role] || '/dashboard/student';
+      navigate(dashboardUrl);
     } catch (error) {
       console.error('Signup error:', error);
       // Error is handled by AuthContext
@@ -426,6 +433,104 @@ const Signup = () => {
               >
                 Sign in
               </Link>
+            </ThemedText>
+          </div>
+        </ThemedCard>
+
+        {/* Demo Credentials */}
+        <ThemedCard variant="accent" className="mt-8 p-6">
+          <ThemedText variant="small" className="text-primary-800 font-semibold mb-4 text-center">
+            🚀 Try Demo Accounts
+          </ThemedText>
+          <ThemedText variant="caption" className="text-primary-700 mb-4 text-center">
+            Want to explore first? Use these demo accounts to see different user experiences
+          </ThemedText>
+          
+          <div className="grid grid-cols-1 gap-3">
+            {/* Student Demo */}
+            <Link to="/auth/login">
+              <ThemedButton
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full justify-start text-left"
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                    <span className="text-blue-600 text-sm font-bold">S</span>
+                  </div>
+                  <div>
+                    <div className="font-medium text-sm">Student Demo</div>
+                    <div className="text-xs text-gray-500">Sarah Chen - Try student features</div>
+                  </div>
+                </div>
+              </ThemedButton>
+            </Link>
+
+            {/* Professional Demo */}
+            <Link to="/auth/login">
+              <ThemedButton
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full justify-start text-left"
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                    <span className="text-green-600 text-sm font-bold">P</span>
+                  </div>
+                  <div>
+                    <div className="font-medium text-sm">Professional Demo</div>
+                    <div className="text-xs text-gray-500">Michael Rodriguez - Full features</div>
+                  </div>
+                </div>
+              </ThemedButton>
+            </Link>
+
+            {/* Homemaker Demo */}
+            <Link to="/auth/login">
+              <ThemedButton
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full justify-start text-left"
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                    <span className="text-purple-600 text-sm font-bold">H</span>
+                  </div>
+                  <div>
+                    <div className="font-medium text-sm">Homemaker Demo</div>
+                    <div className="text-xs text-gray-500">Jennifer Williams - Family focus</div>
+                  </div>
+                </div>
+              </ThemedButton>
+            </Link>
+
+            {/* Elderly Demo */}
+            <Link to="/auth/login">
+              <ThemedButton
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full justify-start text-left"
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
+                    <span className="text-orange-600 text-sm font-bold">E</span>
+                  </div>
+                  <div>
+                    <div className="font-medium text-sm">Elderly Demo</div>
+                    <div className="text-xs text-gray-500">Robert Johnson - Retirement focus</div>
+                  </div>
+                </div>
+              </ThemedButton>
+            </Link>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-primary-200">
+            <ThemedText variant="caption" className="text-primary-600 text-center">
+              💡 Each demo account showcases different financial scenarios and user interfaces
             </ThemedText>
           </div>
         </ThemedCard>

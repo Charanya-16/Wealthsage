@@ -26,7 +26,7 @@ class DatabaseManager:
             raise Exception(f"Unable to connect to database: {e}")
     
     def init_database(self):
-        """Initialize database with all required tables"""
+        """Initialize database with essential tables only"""
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
@@ -120,6 +120,99 @@ class DatabaseManager:
                         is_completed BOOLEAN DEFAULT 0,
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+                    )
+                ''')
+                
+                # Expenses table
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS expenses (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        description TEXT NOT NULL,
+                        amount DECIMAL(10,2) NOT NULL,
+                        category TEXT NOT NULL, -- food, transport, entertainment, etc.
+                        date DATE NOT NULL,
+                        payment_method TEXT, -- cash, card, online, etc.
+                        notes TEXT,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+                    )
+                ''')
+                
+                # Special income sources table (for Homemakers)
+                # Note: user_id is TEXT to match uid/userId strings from frontend
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS special_income_sources (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id TEXT NOT NULL,
+                        source_name TEXT NOT NULL,
+                        source_type TEXT NOT NULL, -- DWCRA, SHG, small_business, other
+                        amount DECIMAL(10,2) NOT NULL,
+                        frequency TEXT DEFAULT 'monthly', -- daily, weekly, monthly, quarterly, yearly
+                        description TEXT,
+                        status TEXT DEFAULT 'active', -- active, inactive
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                ''')
+                
+                # Stock holdings table
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS stock_holdings (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        symbol TEXT NOT NULL,
+                        company_name TEXT NOT NULL,
+                        shares INTEGER NOT NULL,
+                        purchase_price DECIMAL(10,2) NOT NULL,
+                        current_price DECIMAL(10,2),
+                        purchase_date DATE NOT NULL,
+                        total_investment DECIMAL(10,2) NOT NULL,
+                        current_value DECIMAL(10,2),
+                        profit_loss DECIMAL(10,2),
+                        notes TEXT,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+                    )
+                ''')
+                
+                # Add notes column if table exists but column doesn't
+                cursor.execute('''
+                    SELECT COUNT(*) FROM pragma_table_info('stock_holdings') WHERE name='notes'
+                ''')
+                if cursor.fetchone()[0] == 0:
+                    cursor.execute('ALTER TABLE stock_holdings ADD COLUMN notes TEXT')
+                
+                # Stock watchlist table
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS stock_watchlist (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        symbol TEXT NOT NULL,
+                        company_name TEXT NOT NULL,
+                        target_price DECIMAL(10,2),
+                        notes TEXT,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+                    )
+                ''')
+                
+                # Notifications table
+                cursor.execute('''
+                    CREATE TABLE IF NOT EXISTS notifications (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        title TEXT NOT NULL,
+                        message TEXT NOT NULL,
+                        type TEXT NOT NULL DEFAULT 'info', -- success, info, warning, error
+                        priority TEXT NOT NULL DEFAULT 'medium', -- low, medium, high
+                        read BOOLEAN DEFAULT 0,
+                        read_at TIMESTAMP,
+                        metadata TEXT, -- JSON string for additional data
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
                     )
                 ''')
@@ -289,9 +382,17 @@ class DatabaseManager:
             logger.error(f"Error creating session: {e}")
             raise Exception(f"Failed to create session: {e}")
     
-    def get_user_income_sources(self, user_id: int) -> list:
-        """Get user's income sources"""
+    def get_user_income_sources(self, user_id) -> list:
+        """Get user's income sources - accepts both string and int user_id"""
         try:
+            # Convert to int if string provided
+            if isinstance(user_id, str):
+                try:
+                    user_id = int(user_id)
+                except ValueError:
+                    logger.error(f"Invalid user_id format: {user_id}")
+                    return []
+            
             with self.get_connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute('''
@@ -304,6 +405,91 @@ class DatabaseManager:
                 
         except sqlite3.Error as e:
             logger.error(f"Error getting income sources: {e}")
+            return []
+    
+    def get_user_expenses(self, user_id: int) -> list:
+        """Get user's expenses"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT * FROM expenses 
+                    WHERE user_id = ?
+                    ORDER BY date DESC
+                ''', (user_id,))
+                
+                return [dict(row) for row in cursor.fetchall()]
+                
+        except sqlite3.Error as e:
+            logger.error(f"Error getting expenses: {e}")
+            return []
+    
+    def get_user_goals(self, user_id: int) -> list:
+        """Get user's financial goals"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT * FROM financial_goals 
+                    WHERE user_id = ?
+                    ORDER BY created_at DESC
+                ''', (user_id,))
+                
+                return [dict(row) for row in cursor.fetchall()]
+                
+        except sqlite3.Error as e:
+            logger.error(f"Error getting goals: {e}")
+            return []
+    
+    def get_user_stock_holdings(self, user_id: int) -> list:
+        """Get user's stock holdings"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT * FROM stock_holdings 
+                    WHERE user_id = ?
+                    ORDER BY created_at DESC
+                ''', (user_id,))
+                
+                return [dict(row) for row in cursor.fetchall()]
+                
+        except sqlite3.Error as e:
+            logger.error(f"Error getting stock holdings: {e}")
+            return []
+    
+    def get_user_stock_watchlist(self, user_id: int) -> list:
+        """Get user's stock watchlist"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT * FROM stock_watchlist 
+                    WHERE user_id = ?
+                    ORDER BY created_at DESC
+                ''', (user_id,))
+                
+                return [dict(row) for row in cursor.fetchall()]
+                
+        except sqlite3.Error as e:
+            logger.error(f"Error getting stock watchlist: {e}")
+            return []
+
+    def get_user_special_income_sources(self, user_id: int) -> list:
+        """Get user's special income sources"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute('''
+                    SELECT * FROM special_income_sources 
+                    WHERE user_id = ?
+                    ORDER BY created_at DESC
+                ''', (user_id,))
+                
+                return [dict(row) for row in cursor.fetchall()]
+                
+        except sqlite3.Error as e:
+            logger.error(f"Error getting special income sources: {e}")
             return []
 
 # Global database instance

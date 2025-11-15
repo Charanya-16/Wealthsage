@@ -1,299 +1,400 @@
-import React, { useState } from 'react';
-import { User, Mail, Phone, MapPin, Calendar, Edit, Save, X, Camera } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import dashboardService from '../services/dashboardService';
+import passwordResetService from '../services/passwordResetService';
 
 const Profile = () => {
+  const navigate = useNavigate();
+  const { userProfile } = useAuth();
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
-  const [profile, setProfile] = useState({
-    name: 'John Student',
-    email: 'john.student@email.com',
-    phone: '+1 (555) 123-4567',
-    location: 'New York, NY',
-    dateOfBirth: '1999-05-15',
-    university: 'State University',
-    major: 'Computer Science',
-    graduationYear: '2025',
-    bio: 'Passionate computer science student focused on building financial literacy and achieving long-term financial goals.'
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [formData, setFormData] = useState({
+    first_name: '',
+    last_name: '',
+    display_name: '',
+    university: ''
   });
+  const [passwordData, setPasswordData] = useState({
+    current_password: '',
+    new_password: '',
+    confirm_password: ''
+  });
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
-  const [editedProfile, setEditedProfile] = useState(profile);
+  useEffect(() => {
+    loadUserProfile();
+  }, []);
 
-  const handleEdit = () => {
-    setIsEditing(true);
-    setEditedProfile(profile);
+  const loadUserProfile = async () => {
+    try {
+      const userData = await dashboardService.getUserProfile();
+      setUser(userData);
+      setFormData({
+        first_name: userData.first_name || '',
+        last_name: userData.last_name || '',
+        display_name: userData.display_name || '',
+        university: userData.university || ''
+      });
+    } catch (error) {
+      console.error('Error loading user profile:', error);
+      setError('Failed to load profile data');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleSave = () => {
-    setProfile(editedProfile);
-    setIsEditing(false);
-  };
-
-  const handleCancel = () => {
-    setEditedProfile(profile);
-    setIsEditing(false);
-  };
-
-  const handleInputChange = (field, value) => {
-    setEditedProfile(prev => ({
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
       ...prev,
-      [field]: value
+      [name]: value
     }));
   };
 
+  const handlePasswordChange = (e) => {
+    const { name, value } = e.target;
+    setPasswordData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const updatedUser = await dashboardService.updateUserProfile(formData);
+      setUser(updatedUser);
+      setIsEditing(false);
+      setMessage('Profile updated successfully!');
+    } catch (error) {
+      setError(error.message || 'Failed to update profile');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError('');
+    setMessage('');
+
+    if (passwordData.new_password !== passwordData.confirm_password) {
+      setError('New passwords do not match');
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      await passwordResetService.changePassword(
+        passwordData.current_password,
+        passwordData.new_password
+      );
+      setMessage('Password changed successfully!');
+      setPasswordData({
+        current_password: '',
+        new_password: '',
+        confirm_password: ''
+      });
+      setIsChangingPassword(false);
+    } catch (error) {
+      setError(error.message || 'Failed to change password');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('session_token');
+    localStorage.removeItem('user_data');
+    navigate('/login');
+  };
+
+  if (isLoading && !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-indigo-600"></div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Profile Settings</h1>
-          <p className="text-gray-600">Manage your personal information and preferences</p>
-        </div>
+    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto">
+        <div className="bg-white shadow rounded-lg">
+          <div className="px-4 py-5 sm:p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h1 className="text-2xl font-bold text-gray-900">Profile Settings</h1>
+              <button
+                onClick={() => {
+                  // Navigate to role-appropriate dashboard
+                  const role = userProfile?.role?.toLowerCase() || 'student';
+                  const dashboardMap = {
+                    'student': '/dashboard/student',
+                    'professional': '/dashboard/professional',
+                    'homemaker': '/dashboard/homemaker',
+                    'elderly': '/dashboard/elderly',
+                    'elder': '/dashboard/elderly',
+                    'adult': '/dashboard/adult'
+                  };
+                  navigate(dashboardMap[role] || '/dashboard/student');
+                }}
+                className="text-indigo-600 hover:text-indigo-500"
+              >
+                ← Back to Dashboard
+              </button>
+            </div>
 
-        {/* Profile Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          {/* Cover Photo */}
-          <div className="h-32 bg-gradient-to-r from-blue-600 to-purple-600 relative">
-            <div className="absolute inset-0 bg-black bg-opacity-20"></div>
-          </div>
-
-          {/* Profile Content */}
-          <div className="relative px-6 pb-6">
-            {/* Profile Picture */}
-            <div className="flex items-end justify-between -mt-16 mb-6">
-              <div className="relative">
-                <div className="w-32 h-32 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full border-4 border-white flex items-center justify-center">
-                  <span className="text-white text-4xl font-bold">
-                    {profile.name.split(' ').map(n => n[0]).join('')}
-                  </span>
+            {message && (
+              <div className="mb-4 rounded-md bg-green-50 p-4">
+                <div className="flex">
+                  <div className="flex-shrink-0">
+                    <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-green-800">{message}</p>
+                  </div>
                 </div>
-                <button className="absolute bottom-2 right-2 p-2 bg-white rounded-full shadow-lg border border-gray-200 hover:bg-gray-50 transition-colors duration-200">
-                  <Camera className="h-4 w-4 text-gray-600" />
-                </button>
               </div>
+            )}
 
-              {/* Edit Button */}
-              <div className="flex space-x-2">
-                {isEditing ? (
-                  <>
-                    <button
-                      onClick={handleCancel}
-                      className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors duration-200"
-                    >
-                      <X className="mr-2 h-4 w-4" />
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleSave}
-                      className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all duration-200"
-                    >
-                      <Save className="mr-2 h-4 w-4" />
-                      Save Changes
-                    </button>
-                  </>
-                ) : (
+            {error && (
+              <div className="mb-4 rounded-md bg-red-50 p-4">
+                <div className="flex">
+                  <div className="flex-shrink-0">
+                    <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-red-800">{error}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Profile Information */}
+            <div className="mb-8">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-medium text-gray-900">Profile Information</h2>
+                {!isEditing && (
                   <button
-                    onClick={handleEdit}
-                    className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all duration-200"
+                    onClick={() => setIsEditing(true)}
+                    className="text-indigo-600 hover:text-indigo-500"
                   >
-                    <Edit className="mr-2 h-4 w-4" />
-                    Edit Profile
+                    Edit
                   </button>
                 )}
               </div>
-            </div>
 
-            {/* Profile Information */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Personal Information */}
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-6">Personal Information</h2>
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                    {isEditing ? (
+              {isEditing ? (
+                <form onSubmit={handleSaveProfile} className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="first_name" className="block text-sm font-medium text-gray-700">
+                        First Name
+                      </label>
                       <input
                         type="text"
-                        value={editedProfile.name}
-                        onChange={(e) => handleInputChange('name', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        name="first_name"
+                        id="first_name"
+                        value={formData.first_name}
+                        onChange={handleInputChange}
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        required
                       />
-                    ) : (
-                      <div className="flex items-center space-x-3">
-                        <User className="h-5 w-5 text-gray-400" />
-                        <span className="text-gray-900">{profile.name}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                    {isEditing ? (
-                      <input
-                        type="email"
-                        value={editedProfile.email}
-                        onChange={(e) => handleInputChange('email', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
-                    ) : (
-                      <div className="flex items-center space-x-3">
-                        <Mail className="h-5 w-5 text-gray-400" />
-                        <span className="text-gray-900">{profile.email}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-                    {isEditing ? (
-                      <input
-                        type="tel"
-                        value={editedProfile.phone}
-                        onChange={(e) => handleInputChange('phone', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
-                    ) : (
-                      <div className="flex items-center space-x-3">
-                        <Phone className="h-5 w-5 text-gray-400" />
-                        <span className="text-gray-900">{profile.phone}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
-                    {isEditing ? (
+                    </div>
+                    <div>
+                      <label htmlFor="last_name" className="block text-sm font-medium text-gray-700">
+                        Last Name
+                      </label>
                       <input
                         type="text"
-                        value={editedProfile.location}
-                        onChange={(e) => handleInputChange('location', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        name="last_name"
+                        id="last_name"
+                        value={formData.last_name}
+                        onChange={handleInputChange}
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        required
                       />
-                    ) : (
-                      <div className="flex items-center space-x-3">
-                        <MapPin className="h-5 w-5 text-gray-400" />
-                        <span className="text-gray-900">{profile.location}</span>
-                      </div>
-                    )}
+                    </div>
                   </div>
-
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Date of Birth</label>
-                    {isEditing ? (
-                      <input
-                        type="date"
-                        value={editedProfile.dateOfBirth}
-                        onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
-                    ) : (
-                      <div className="flex items-center space-x-3">
-                        <Calendar className="h-5 w-5 text-gray-400" />
-                        <span className="text-gray-900">
-                          {new Date(profile.dateOfBirth).toLocaleDateString()}
-                        </span>
-                      </div>
-                    )}
+                    <label htmlFor="display_name" className="block text-sm font-medium text-gray-700">
+                      Display Name
+                    </label>
+                    <input
+                      type="text"
+                      name="display_name"
+                      id="display_name"
+                      value={formData.display_name}
+                      onChange={handleInputChange}
+                      className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="university" className="block text-sm font-medium text-gray-700">
+                      University
+                    </label>
+                    <input
+                      type="text"
+                      name="university"
+                      id="university"
+                      value={formData.university}
+                      onChange={handleInputChange}
+                      className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    />
+                  </div>
+                  <div className="flex justify-end space-x-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditing(false)}
+                      className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      {isLoading ? 'Saving...' : 'Save Changes'}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-sm font-medium text-gray-500">First Name</dt>
+                      <dd className="mt-1 text-sm text-gray-900">{user?.first_name || 'Not provided'}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm font-medium text-gray-500">Last Name</dt>
+                      <dd className="mt-1 text-sm text-gray-900">{user?.last_name || 'Not provided'}</dd>
+                    </div>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">Display Name</dt>
+                    <dd className="mt-1 text-sm text-gray-900">{user?.display_name || 'Not provided'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">Email</dt>
+                    <dd className="mt-1 text-sm text-gray-900">{user?.email}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">Role</dt>
+                    <dd className="mt-1 text-sm text-gray-900">{user?.role}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">University</dt>
+                    <dd className="mt-1 text-sm text-gray-900">{user?.university || 'Not provided'}</dd>
                   </div>
                 </div>
-              </div>
-
-              {/* Academic Information */}
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-6">Academic Information</h2>
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">University</label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={editedProfile.university}
-                        onChange={(e) => handleInputChange('university', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
-                    ) : (
-                      <span className="text-gray-900">{profile.university}</span>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Major</label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={editedProfile.major}
-                        onChange={(e) => handleInputChange('major', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
-                    ) : (
-                      <span className="text-gray-900">{profile.major}</span>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Expected Graduation</label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={editedProfile.graduationYear}
-                        onChange={(e) => handleInputChange('graduationYear', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
-                    ) : (
-                      <span className="text-gray-900">{profile.graduationYear}</span>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Bio</label>
-                    {isEditing ? (
-                      <textarea
-                        value={editedProfile.bio}
-                        onChange={(e) => handleInputChange('bio', e.target.value)}
-                        rows={4}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
-                    ) : (
-                      <p className="text-gray-900">{profile.bio}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Account Settings */}
-        <div className="mt-8 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">Account Settings</h2>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-              <div>
-                <h3 className="font-medium text-gray-900">Email Notifications</h3>
-                <p className="text-sm text-gray-600">Receive updates about your financial goals</p>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" className="sr-only peer" defaultChecked />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
+              )}
             </div>
 
-            <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-              <div>
-                <h3 className="font-medium text-gray-900">Two-Factor Authentication</h3>
-                <p className="text-sm text-gray-600">Add an extra layer of security to your account</p>
+            {/* Password Change */}
+            <div className="mb-8">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-medium text-gray-900">Password</h2>
+                {!isChangingPassword && (
+                  <button
+                    onClick={() => setIsChangingPassword(true)}
+                    className="text-indigo-600 hover:text-indigo-500"
+                  >
+                    Change Password
+                  </button>
+                )}
               </div>
-              <button className="px-4 py-2 text-sm font-medium text-blue-600 border border-blue-600 rounded-lg hover:bg-blue-50 transition-colors duration-200">
-                Enable
-              </button>
+
+              {isChangingPassword ? (
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div>
+                    <label htmlFor="current_password" className="block text-sm font-medium text-gray-700">
+                      Current Password
+                    </label>
+                    <input
+                      type="password"
+                      name="current_password"
+                      id="current_password"
+                      value={passwordData.current_password}
+                      onChange={handlePasswordChange}
+                      className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="new_password" className="block text-sm font-medium text-gray-700">
+                      New Password
+                    </label>
+                    <input
+                      type="password"
+                      name="new_password"
+                      id="new_password"
+                      value={passwordData.new_password}
+                      onChange={handlePasswordChange}
+                      className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="confirm_password" className="block text-sm font-medium text-gray-700">
+                      Confirm New Password
+                    </label>
+                    <input
+                      type="password"
+                      name="confirm_password"
+                      id="confirm_password"
+                      value={passwordData.confirm_password}
+                      onChange={handlePasswordChange}
+                      className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                      required
+                    />
+                  </div>
+                  <div className="flex justify-end space-x-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsChangingPassword(false)}
+                      className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      {isLoading ? 'Changing...' : 'Change Password'}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <p className="text-sm text-gray-500">Password last changed: Not available</p>
+              )}
             </div>
 
-            <div className="flex items-center justify-between p-4 border border-red-200 rounded-lg">
-              <div>
-                <h3 className="font-medium text-red-900">Delete Account</h3>
-                <p className="text-sm text-red-600">Permanently delete your account and all data</p>
+            {/* Account Actions */}
+            <div className="border-t border-gray-200 pt-6">
+              <h2 className="text-lg font-medium text-gray-900 mb-4">Account Actions</h2>
+              <div className="space-y-3">
+                <button
+                  onClick={handleLogout}
+                  className="w-full sm:w-auto px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700"
+                >
+                  Sign Out
+                </button>
               </div>
-              <button className="px-4 py-2 text-sm font-medium text-red-600 border border-red-600 rounded-lg hover:bg-red-50 transition-colors duration-200">
-                Delete
-              </button>
             </div>
           </div>
         </div>

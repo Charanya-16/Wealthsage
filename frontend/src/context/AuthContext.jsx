@@ -16,12 +16,12 @@ const getDashboardUrl = (role) => {
 
   // Map roles to dashboard URLs
   const roleMap = {
-    'student': '/dashboard/student',
-    'professional': '/dashboard/other',
-    'homemaker': '/dashboard/other',
-    'elderly': '/dashboard/other',
-    'adult': '/dashboard/other',
-    'elder': '/dashboard/other'
+    'Student': '/dashboard/student',
+    'Professional': '/dashboard/other',
+    'Homemaker': '/dashboard/other',
+    'Elderly': '/dashboard/other',
+    'Adult': '/dashboard/other',
+    'Elder': '/dashboard/other'
   };
 
   return roleMap[roleLower] || '/dashboard/student';
@@ -43,8 +43,17 @@ export function AuthProvider({ children }) {
         const userData = authService.getCurrentUser();
         if (userData) {
           setCurrentUser(userData.user);
-          setUserProfile(userData.user);
+          // Set userProfile with proper field mapping
+          const profile = {
+            ...userData.user,
+            firstName: userData.user.firstName || userData.user.first_name || userData.user.displayName?.split(' ')[0] || 'User',
+            lastName: userData.user.lastName || userData.user.last_name || userData.user.displayName?.split(' ')[1] || '',
+            fullName: userData.user.fullName || userData.user.displayName || `${userData.user.firstName || 'User'} ${userData.user.lastName || ''}`.trim(),
+            role: userData.user.role || 'Student'
+          };
+          setUserProfile(profile);
           console.log('Existing session found:', userData.user.email);
+          console.log('User profile set:', profile);
         }
         
         setLoading(false);
@@ -96,7 +105,15 @@ export function AuthProvider({ children }) {
       
       // Set user data
       setCurrentUser(result.user);
-      setUserProfile(result.user);
+      // Set userProfile with proper field mapping
+      const profile = {
+        ...result.user,
+        firstName: result.user.firstName || result.user.first_name || result.user.displayName?.split(' ')[0] || 'User',
+        lastName: result.user.lastName || result.user.last_name || result.user.displayName?.split(' ')[1] || '',
+        fullName: result.user.fullName || result.user.displayName || `${result.user.firstName || 'User'} ${result.user.lastName || ''}`.trim(),
+        role: result.user.role || 'Student'
+      };
+      setUserProfile(profile);
       
       return result;
       
@@ -121,11 +138,19 @@ export function AuthProvider({ children }) {
       const result = await authService.signin(email, password);
       
       console.log('Login successful:', result.user);
-      
+
       // Set user data
       setCurrentUser(result.user);
-      setUserProfile(result.user);
-      
+      // Set userProfile with proper field mapping
+      const profile = {
+        ...result.user,
+        firstName: result.user.firstName || result.user.first_name || result.user.displayName?.split(' ')[0] || 'User',
+        lastName: result.user.lastName || result.user.last_name || result.user.displayName?.split(' ')[1] || '',
+        fullName: result.user.fullName || result.user.displayName || `${result.user.firstName || 'User'} ${result.user.lastName || ''}`.trim(),
+        role: result.user.role || 'Student'
+      };
+      setUserProfile(profile);
+      console.log(profile)
       return result;
       
     } catch (error) {

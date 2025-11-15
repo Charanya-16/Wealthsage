@@ -1,0 +1,41 @@
+{
+  "created_at": "2025-11-08T21:38:51.159767",
+  "users": [
+    {
+      "id": 11,
+      "email": "student.demo@wealthsage.com",
+      "password": "StudentPass123!",
+      "role": "Student",
+      "name": "Sumanth Reddy"
+    },
+    {
+      "id": 12,
+      "email": "professional.demo@wealthsage.com",
+      "password": "ProfessionalPass123!",
+      "role": "Professional",
+      "name": "Navya Rao"
+    },
+    {
+      "id": 13,
+      "email": "homemaker.demo@wealthsage.com",
+      "password": "HomemakerPass123!",
+      "role": "Homemaker",
+      "name": "Lakshmi Devi"
+    },
+    {
+      "id": 14,
+      "email": "elderly.demo@wealthsage.com",
+      "password": "ElderlyPass123!",
+      "role": "Elderly",
+      "name": "Ramesh Kumar"
+    }
+  ],
+  "summary": {
+    "users": 4,
+    "income_sources": 12,
+    "expenses": 80,
+    "goals": 13,
+    "stock_holdings": 5,
+    "watchlist_items": 4
+  }
+}

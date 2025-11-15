@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import '../styles/greeting.css';
 import {
   DollarSign,
   Target,
@@ -21,6 +22,12 @@ import {
 } from 'lucide-react';
 import { ThemedCard, ThemedButton, ThemedText } from '../components/ThemeProvider';
 import { getFullGreetingMessage, getUserDisplayName } from '../utils/greetings';
+import { useAuth } from '../context/AuthContext';
+import StockTracking from '../components/StockTracking';
+import stocksAPI from '../services/stocksAPI';
+import ExpenseForecast from '../components/MLInsights/ExpenseForecast';
+import AnomalyAlerts from '../components/MLInsights/AnomalyAlerts';
+import BudgetRecommendations from '../components/MLInsights/BudgetRecommendations';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -32,11 +39,15 @@ const Dashboard = () => {
   });
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [stockHoldings, setStockHoldings] = useState([]);
+  const [watchlist, setWatchlist] = useState([]);
+  const [showInvestments, setShowInvestments] = useState(false);
   const heroRef = useRef(null);
 
-  // Get greeting info (using user from localStorage)
-  const greetingInfo = getFullGreetingMessage(user, { email: user?.email });
-  const userInfo = getUserDisplayName(user, { email: user?.email });
+  // Get greeting info using AuthContext
+  const { currentUser, userProfile } = useAuth();
+  const greetingInfo = getFullGreetingMessage(userProfile, currentUser);
+  const userInfo = getUserDisplayName(userProfile, currentUser);
 
   // Get user data and update time
   useEffect(() => {
@@ -73,8 +84,15 @@ const Dashboard = () => {
           }
         }
 
-        // Fetch only essential data for dashboard (limit to 5 items for speed)
-        const response = await fetch('/api/opportunities/Scholarships');
+        // Fetch only essential data for dashboard (limit to 5 items for speed) - use auto for role-based
+        const sessionToken = localStorage.getItem('session_token');
+        const headers = {
+          'Content-Type': 'application/json',
+          ...(sessionToken && { 'Authorization': `Bearer ${sessionToken}`, 'X-Session-Token': sessionToken })
+        };
+        const response = await fetch('/api/opportunities/auto', {
+          headers: headers
+        });
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -110,6 +128,84 @@ const Dashboard = () => {
 
     fetchIncomeData();
   }, []);
+
+  // Load stock data
+  useEffect(() => {
+    const loadStockData = async () => {
+      try {
+        const [holdingsData, watchlistData] = await Promise.allSettled([
+          stocksAPI.getHoldings(),
+          stocksAPI.getWatchlist()
+        ]);
+
+        setStockHoldings(holdingsData.status === 'fulfilled' ? holdingsData.value : []);
+        setWatchlist(watchlistData.status === 'fulfilled' ? watchlistData.value : []);
+      } catch (error) {
+        console.error('Error loading stock data:', error);
+      }
+    };
+
+    loadStockData();
+  }, [currentUser]);
+
+  // Stock handlers
+  const handleAddHolding = async (holding) => {
+    try {
+      const savedHolding = await stocksAPI.addHolding(holding);
+      setStockHoldings(prev => [...prev, savedHolding]);
+    } catch (error) {
+      console.error('Error adding holding:', error);
+      setStockHoldings(prev => [...prev, holding]);
+    }
+  };
+
+  const handleEditHolding = async (holdingId, updatedHolding) => {
+    try {
+      const savedHolding = await stocksAPI.updateHolding(holdingId, updatedHolding);
+      setStockHoldings(prev =>
+        prev.map(holding =>
+          holding.id === holdingId ? savedHolding : holding
+        )
+      );
+    } catch (error) {
+      console.error('Error updating holding:', error);
+      setStockHoldings(prev =>
+        prev.map(holding =>
+          holding.id === holdingId ? { ...updatedHolding, id: holdingId } : holding
+        )
+      );
+    }
+  };
+
+  const handleDeleteHolding = async (holdingId) => {
+    try {
+      await stocksAPI.deleteHolding(holdingId);
+      setStockHoldings(prev => prev.filter(holding => holding.id !== holdingId));
+    } catch (error) {
+      console.error('Error deleting holding:', error);
+      setStockHoldings(prev => prev.filter(holding => holding.id !== holdingId));
+    }
+  };
+
+  const handleAddToWatchlist = async (watchlistItem) => {
+    try {
+      const savedItem = await stocksAPI.addToWatchlist(watchlistItem);
+      setWatchlist(prev => [...prev, savedItem]);
+    } catch (error) {
+      console.error('Error adding to watchlist:', error);
+      setWatchlist(prev => [...prev, watchlistItem]);
+    }
+  };
+
+  const handleRemoveFromWatchlist = async (itemId) => {
+    try {
+      await stocksAPI.removeFromWatchlist(itemId);
+      setWatchlist(prev => prev.filter(item => item.id !== itemId));
+    } catch (error) {
+      console.error('Error removing from watchlist:', error);
+      setWatchlist(prev => prev.filter(item => item.id !== itemId));
+    }
+  };
 
   // Helper functions
   const getGreeting = () => {
@@ -250,11 +346,8 @@ const Dashboard = () => {
               <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-r from-blue-600 to-purple-600 rounded-3xl mb-6 shadow-2xl transform hover:scale-105 transition-all duration-300">
                 <Sparkles className="w-10 h-10 text-white animate-pulse" />
               </div>
-              <h1 className="text-4xl md:text-5xl font-bold mb-4">
-                <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-teal-600 bg-clip-text text-transparent">
-                  {getGreeting()}, {getFirstName()}!
-                </span>
-                <span className="text-4xl ml-2">✨</span>
+              <h1 className="greeting-text text-4xl md:text-5xl font-bold mb-4">
+                {getGreeting()}, {getFirstName()}! ✨
               </h1>
               <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
                 Your financial journey continues to grow. Here's what's happening with your money today.
@@ -413,19 +506,26 @@ const Dashboard = () => {
 
                 {/* Investments */}
                 <div
-                  onClick={() => navigate('/investments')}
+                  onClick={() => setShowInvestments(!showInvestments)}
                   className="bg-gradient-to-br from-purple-600 to-violet-700 rounded-2xl p-6 text-white cursor-pointer transform hover:scale-105 transition-all duration-300 shadow-xl group"
                 >
                   <div className="flex items-center justify-between mb-4">
                     <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
                       <TrendingUp className="h-6 w-6 text-white" />
                     </div>
-                    <ChevronRight className="h-5 w-5 group-hover:translate-x-1 transition-transform duration-300" />
+                    <ChevronRight className={`h-5 w-5 transition-transform duration-300 ${showInvestments ? 'rotate-90' : 'group-hover:translate-x-1'}`} />
                   </div>
                   <h3 className="text-xl font-bold mb-2">Investments</h3>
                   <p className="text-purple-100 text-sm mb-4">Grow your wealth smartly</p>
-                  <div className="text-2xl font-bold">$8,240</div>
-                  <div className="text-purple-200 text-sm">+18.3% growth</div>
+                  <div className="text-2xl font-bold">
+                    {stockHoldings.length > 0 
+                      ? `₹${stockHoldings.reduce((sum, h) => sum + (h.totalValue || 0), 0).toLocaleString()}`
+                      : '₹0'
+                    }
+                  </div>
+                  <div className="text-purple-200 text-sm">
+                    {stockHoldings.length} {stockHoldings.length === 1 ? 'holding' : 'holdings'}
+                  </div>
                 </div>
               </div>
             </div>
@@ -496,6 +596,21 @@ const Dashboard = () => {
                 </div>
               </div>
             </div>
+
+            {/* Investments Section - Expandable */}
+            {showInvestments && (
+              <div className="mt-8">
+                <StockTracking
+                  onAddHolding={handleAddHolding}
+                  onEditHolding={handleEditHolding}
+                  onDeleteHolding={handleDeleteHolding}
+                  onAddToWatchlist={handleAddToWatchlist}
+                  onRemoveFromWatchlist={handleRemoveFromWatchlist}
+                  holdings={stockHoldings}
+                  watchlist={watchlist}
+                />
+              </div>
+            )}
           </div>
         </section>
 
@@ -547,15 +662,24 @@ const Dashboard = () => {
                 <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl p-6 text-white">
                   <h3 className="text-lg font-bold mb-4">Quick Actions</h3>
                   <div className="space-y-3">
-                    <button className="w-full flex items-center space-x-3 p-3 bg-white/20 rounded-xl hover:bg-white/30 transition-all duration-200 backdrop-blur-sm">
+                    <button 
+                      onClick={() => window.location.href = '/income'}
+                      className="w-full flex items-center space-x-3 p-3 bg-white/20 rounded-xl hover:bg-white/30 transition-all duration-200 backdrop-blur-sm"
+                    >
                       <Plus className="h-5 w-5" />
                       <span className="text-sm font-medium">Add Income Source</span>
                     </button>
-                    <button className="w-full flex items-center space-x-3 p-3 bg-white/20 rounded-xl hover:bg-white/30 transition-all duration-200 backdrop-blur-sm">
+                    <button 
+                      onClick={() => window.location.href = '/savings'}
+                      className="w-full flex items-center space-x-3 p-3 bg-white/20 rounded-xl hover:bg-white/30 transition-all duration-200 backdrop-blur-sm"
+                    >
                       <Target className="h-5 w-5" />
                       <span className="text-sm font-medium">Set New Goal</span>
                     </button>
-                    <button className="w-full flex items-center space-x-3 p-3 bg-white/20 rounded-xl hover:bg-white/30 transition-all duration-200 backdrop-blur-sm">
+                    <button 
+                      onClick={() => window.location.href = '/budget'}
+                      className="w-full flex items-center space-x-3 p-3 bg-white/20 rounded-xl hover:bg-white/30 transition-all duration-200 backdrop-blur-sm"
+                    >
                       <BookOpen className="h-5 w-5" />
                       <span className="text-sm font-medium">Financial Tips</span>
                     </button>
@@ -598,6 +722,25 @@ const Dashboard = () => {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* AI-Powered Insights Section */}
+        <section className="px-4 sm:px-6 lg:px-8 pb-16">
+          <div className="max-w-7xl mx-auto">
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">AI-Powered Insights</h2>
+              <p className="text-gray-600 text-sm">Machine learning predictions and recommendations</p>
+            </div>
+            
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <ExpenseForecast daysAhead={30} />
+              <AnomalyAlerts />
+            </div>
+            
+            <div className="mt-6">
+              <BudgetRecommendations />
             </div>
           </div>
         </section>

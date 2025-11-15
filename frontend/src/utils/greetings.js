@@ -1,32 +1,39 @@
 // Utility functions for time-based greetings and user name handling
 
-export const getTimeBasedGreeting = () => {
+export const getTimeBasedGreeting = (language = 'en') => {
   const hour = new Date().getHours();
   
+  const greetings = {
+    en: {
+      morning: { greeting: "Good Morning", emoji: "🌅", gesture: "Hope you have a wonderful day ahead!" },
+      afternoon: { greeting: "Good Afternoon", emoji: "☀️", gesture: "Hope your day is going great!" },
+      evening: { greeting: "Good Evening", emoji: "🌆", gesture: "Hope you're having a lovely evening!" },
+      night: { greeting: "Good Night", emoji: "🌙", gesture: "Hope you have a peaceful night!" }
+    },
+    hi: {
+      morning: { greeting: "सुप्रभात", emoji: "🌅", gesture: "आपका दिन शुभ हो!" },
+      afternoon: { greeting: "नमस्कार", emoji: "☀️", gesture: "आपका दिन अच्छा जा रहा है!" },
+      evening: { greeting: "शुभ संध्या", emoji: "🌆", gesture: "आपकी शाम अच्छी बीत रही है!" },
+      night: { greeting: "शुभ रात्रि", emoji: "🌙", gesture: "आपकी रात शांतिपूर्ण हो!" }
+    },
+    es: {
+      morning: { greeting: "Buenos Días", emoji: "🌅", gesture: "¡Que tengas un día maravilloso!" },
+      afternoon: { greeting: "Buenas Tardes", emoji: "☀️", gesture: "¡Que tengas un gran día!" },
+      evening: { greeting: "Buenas Tardes", emoji: "🌆", gesture: "¡Que tengas una hermosa tarde!" },
+      night: { greeting: "Buenas Noches", emoji: "🌙", gesture: "¡Que tengas una noche tranquila!" }
+    }
+  };
+
+  const langGreetings = greetings[language] || greetings.en;
+  
   if (hour >= 5 && hour < 12) {
-    return {
-      greeting: "Good Morning",
-      emoji: "🌅",
-      gesture: "Hope you have a wonderful day ahead!"
-    };
+    return langGreetings.morning;
   } else if (hour >= 12 && hour < 17) {
-    return {
-      greeting: "Good Afternoon", 
-      emoji: "☀️",
-      gesture: "Hope your day is going great!"
-    };
+    return langGreetings.afternoon;
   } else if (hour >= 17 && hour < 21) {
-    return {
-      greeting: "Good Evening",
-      emoji: "🌆", 
-      gesture: "Hope you're having a lovely evening!"
-    };
+    return langGreetings.evening;
   } else {
-    return {
-      greeting: "Good Night",
-      emoji: "🌙",
-      gesture: "Hope you have a peaceful night!"
-    };
+    return langGreetings.night;
   }
 };
 
@@ -79,8 +86,8 @@ export const getUserDisplayName = (userProfile, currentUser) => {
   };
 };
 
-export const getFullGreetingMessage = (userProfile, currentUser) => {
-  const { greeting, emoji, gesture } = getTimeBasedGreeting();
+export const getFullGreetingMessage = (userProfile, currentUser, language = 'en') => {
+  const { greeting, emoji, gesture } = getTimeBasedGreeting(language);
   const { displayName } = getUserDisplayName(userProfile, currentUser);
 
   return {

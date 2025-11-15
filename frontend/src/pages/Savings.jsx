@@ -1,198 +1,473 @@
-import React, { useState } from 'react';
-import { Target, Plus, TrendingUp, Calendar, DollarSign, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Target, 
+  Plus, 
+  Calendar, 
+  DollarSign, 
+  Save, 
+  Edit3, 
+  Trash2, 
+  Eye,
+  TrendingUp,
+  CheckCircle,
+  Clock,
+  Star
+} from 'lucide-react';
+import { ThemedCard, ThemedButton, ThemedText } from '../components/ThemeProvider';
+import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import GoalsManagement from '../components/GoalsManagement';
 
 const Savings = () => {
-  const [goals, setGoals] = useState([
-    {
-      id: 1,
-      title: 'Emergency Fund',
-      target: 5000,
-      current: 3400,
-      deadline: '2024-12-31',
-      category: 'Emergency',
-      color: 'from-red-500 to-pink-600'
-    },
-    {
-      id: 2,
-      title: 'Laptop Upgrade',
-      target: 1500,
-      current: 950,
-      deadline: '2024-08-15',
-      category: 'Technology',
-      color: 'from-blue-500 to-indigo-600'
-    },
-    {
-      id: 3,
-      title: 'Study Abroad Fund',
-      target: 10000,
-      current: 6800,
-      deadline: '2025-06-01',
-      category: 'Education',
-      color: 'from-emerald-500 to-teal-600'
-    }
-  ]);
+  const { currentUser } = useAuth();
+  const { t } = useLanguage();
+  const [activeTab, setActiveTab] = useState('goals');
+  const [showForm, setShowForm] = useState(false);
+  const [editingGoal, setEditingGoal] = useState(null);
+  const [goals, setGoals] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('all');
 
-  const totalSaved = goals.reduce((sum, goal) => sum + goal.current, 0);
-  const totalTarget = goals.reduce((sum, goal) => sum + goal.target, 0);
-  const overallProgress = (totalSaved / totalTarget) * 100;
+  useEffect(() => {
+    loadSavingsData();
+  }, []);
+
+  const loadSavingsData = async () => {
+    try {
+      setLoading(true);
+      // Mock data for now - replace with actual API call
+      const mockGoals = [
+        {
+          id: '1',
+          title: 'Emergency Fund',
+          description: 'Build a 6-month emergency fund for unexpected expenses',
+          targetAmount: 10000,
+          currentAmount: 3500,
+          targetDate: '2024-12-31',
+          category: 'emergency',
+          priority: 'high',
+          isCompleted: false,
+          createdAt: '2024-01-01',
+          updatedAt: '2024-01-15'
+        },
+        {
+          id: '2',
+          title: 'Vacation Fund',
+          description: 'Save for a dream vacation to Europe',
+          targetAmount: 5000,
+          currentAmount: 1200,
+          targetDate: '2024-08-15',
+          category: 'travel',
+          priority: 'medium',
+          isCompleted: false,
+          createdAt: '2024-01-01',
+          updatedAt: '2024-01-15'
+        },
+        {
+          id: '3',
+          title: 'New Laptop',
+          description: 'Save for a new MacBook Pro for work',
+          targetAmount: 2500,
+          currentAmount: 2500,
+          targetDate: '2024-02-01',
+          category: 'purchase',
+          priority: 'medium',
+          isCompleted: true,
+          createdAt: '2024-01-01',
+          updatedAt: '2024-01-15'
+        },
+        {
+          id: '4',
+          title: 'Investment Fund',
+          description: 'Build capital for stock market investments',
+          targetAmount: 15000,
+          currentAmount: 5000,
+          targetDate: '2024-06-30',
+          category: 'investment',
+          priority: 'high',
+          isCompleted: false,
+          createdAt: '2024-01-01',
+          updatedAt: '2024-01-15'
+        }
+      ];
+
+      setGoals(mockGoals);
+    } catch (error) {
+      console.error('Error loading savings data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddGoal = async (goalData) => {
+    try {
+      const newGoal = {
+        ...goalData,
+        id: Date.now().toString(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      setGoals(prev => [newGoal, ...prev]);
+      setShowForm(false);
+    } catch (error) {
+      console.error('Error adding goal:', error);
+    }
+  };
+
+  const handleEditGoal = async (id, updatedData) => {
+    try {
+      setGoals(prev => 
+        prev.map(goal => 
+          goal.id === id 
+            ? { ...goal, ...updatedData, updatedAt: new Date().toISOString() }
+            : goal
+        )
+      );
+      setEditingGoal(null);
+    } catch (error) {
+      console.error('Error editing goal:', error);
+    }
+  };
+
+  const handleDeleteGoal = async (id) => {
+    try {
+      setGoals(prev => prev.filter(goal => goal.id !== id));
+    } catch (error) {
+      console.error('Error deleting goal:', error);
+    }
+  };
+
+  const filteredGoals = goals.filter(goal => {
+    if (filter === 'all') return true;
+    if (filter === 'active') return !goal.isCompleted;
+    if (filter === 'completed') return goal.isCompleted;
+    return goal.category === filter;
+  });
+
+  const totalTargetAmount = goals.reduce((sum, goal) => sum + goal.targetAmount, 0);
+  const totalCurrentAmount = goals.reduce((sum, goal) => sum + goal.currentAmount, 0);
+  const totalProgress = totalTargetAmount > 0 ? (totalCurrentAmount / totalTargetAmount) * 100 : 0;
+  const activeGoals = goals.filter(goal => !goal.isCompleted).length;
+  const completedGoals = goals.filter(goal => goal.isCompleted).length;
+
+  const categories = [
+    { value: 'all', label: 'All Goals', icon: '🎯' },
+    { value: 'active', label: 'Active', icon: '⏳' },
+    { value: 'completed', label: 'Completed', icon: '✅' },
+    { value: 'emergency', label: 'Emergency', icon: '🚨' },
+    { value: 'travel', label: 'Travel', icon: '✈️' },
+    { value: 'purchase', label: 'Purchase', icon: '🛍️' },
+    { value: 'investment', label: 'Investment', icon: '📈' },
+    { value: 'education', label: 'Education', icon: '🎓' }
+  ];
+
+  const getPriorityColor = (priority) => {
+    switch (priority) {
+      case 'high': return 'text-red-600 bg-red-100';
+      case 'medium': return 'text-yellow-600 bg-yellow-100';
+      case 'low': return 'text-green-600 bg-green-100';
+      default: return 'text-gray-600 bg-gray-100';
+    }
+  };
+
+  const getCategoryIcon = (category) => {
+    const icons = {
+      emergency: '🚨',
+      travel: '✈️',
+      purchase: '🛍️',
+      investment: '📈',
+      education: '🎓',
+      savings: '💰',
+      other: '🎯'
+    };
+    return icons[category] || '🎯';
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background-primary flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-200 border-t-primary-600 mx-auto mb-4"></div>
+          <ThemedText variant="body" className="text-text-secondary">Loading savings data...</ThemedText>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+    <div className="min-h-screen bg-background-primary">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <ThemedText variant="h1" className="text-white mb-2">
+                Savings & Goals
+              </ThemedText>
+              <ThemedText variant="body" className="text-emerald-100">
+                Track your savings goals and financial targets
+              </ThemedText>
+            </div>
+            <ThemedButton
+              onClick={() => setShowForm(true)}
+              variant="outline"
+              className="bg-white/20 border-white text-white hover:bg-white hover:text-emerald-600"
+            >
+              <Plus className="w-5 h-5 mr-2" />
+              Add Goal
+            </ThemedButton>
+          </div>
+        </div>
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Savings Goals</h1>
-            <p className="text-gray-600">Track your progress towards financial milestones</p>
-          </div>
-          <button className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all duration-300">
-            <Plus className="mr-2 h-5 w-5" />
-            New Goal
-          </button>
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <ThemedCard className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <ThemedText variant="small" className="text-text-secondary mb-1">
+                  Total Target
+                </ThemedText>
+                <ThemedText variant="h3" className="text-emerald-600 font-bold">
+                  ${totalTargetAmount.toLocaleString()}
+                </ThemedText>
+              </div>
+              <Target className="w-8 h-8 text-emerald-600" />
+            </div>
+          </ThemedCard>
+
+          <ThemedCard className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <ThemedText variant="small" className="text-text-secondary mb-1">
+                  Total Saved
+                </ThemedText>
+                <ThemedText variant="h3" className="text-blue-600 font-bold">
+                  ${totalCurrentAmount.toLocaleString()}
+                </ThemedText>
+              </div>
+              <DollarSign className="w-8 h-8 text-blue-600" />
+            </div>
+          </ThemedCard>
+
+          <ThemedCard className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <ThemedText variant="small" className="text-text-secondary mb-1">
+                  Progress
+                </ThemedText>
+                <ThemedText variant="h3" className="text-purple-600 font-bold">
+                  {totalProgress.toFixed(1)}%
+                </ThemedText>
+              </div>
+              <TrendingUp className="w-8 h-8 text-purple-600" />
+            </div>
+          </ThemedCard>
+
+          <ThemedCard className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <ThemedText variant="small" className="text-text-secondary mb-1">
+                  Active Goals
+                </ThemedText>
+                <ThemedText variant="h3" className="text-orange-600 font-bold">
+                  {activeGoals}
+                </ThemedText>
+              </div>
+              <Clock className="w-8 h-8 text-orange-600" />
+            </div>
+          </ThemedCard>
         </div>
 
-        {/* Overview Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Total Saved</p>
-                <p className="text-3xl font-bold text-gray-900">${totalSaved.toLocaleString()}</p>
-                <p className="text-sm text-green-600 font-medium">+8.2% this month</p>
-              </div>
-              <div className="p-3 bg-emerald-100 rounded-xl">
-                <DollarSign className="h-8 w-8 text-emerald-600" />
-              </div>
-            </div>
+        {/* Overall Progress Bar */}
+        <ThemedCard className="p-6 mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <ThemedText variant="h3">Overall Progress</ThemedText>
+            <ThemedText variant="body" className="text-text-secondary">
+              {totalCurrentAmount.toLocaleString()} / {totalTargetAmount.toLocaleString()}
+            </ThemedText>
           </div>
+          <div className="w-full bg-gray-200 rounded-full h-4">
+            <div
+              className="bg-gradient-to-r from-emerald-500 to-teal-600 h-4 rounded-full transition-all duration-500"
+              style={{ width: `${Math.min(totalProgress, 100)}%` }}
+            ></div>
+          </div>
+        </ThemedCard>
 
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Overall Progress</p>
-                <p className="text-3xl font-bold text-gray-900">{overallProgress.toFixed(1)}%</p>
-                <p className="text-sm text-gray-500">Across all goals</p>
-              </div>
-              <div className="p-3 bg-blue-100 rounded-xl">
-                <Target className="h-8 w-8 text-blue-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Active Goals</p>
-                <p className="text-3xl font-bold text-gray-900">{goals.length}</p>
-                <p className="text-sm text-gray-500">In progress</p>
-              </div>
-              <div className="p-3 bg-purple-100 rounded-xl">
-                <TrendingUp className="h-8 w-8 text-purple-600" />
-              </div>
-            </div>
-          </div>
+        {/* Filter Tabs */}
+        <div className="flex flex-wrap gap-2 mb-6">
+          {categories.map((category) => (
+            <button
+              key={category.value}
+              onClick={() => setFilter(category.value)}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                filter === category.value
+                  ? 'bg-primary-600 text-white'
+                  : 'bg-background-secondary text-text-secondary hover:bg-primary-50'
+              }`}
+            >
+              <span className="mr-2">{category.icon}</span>
+              {category.label}
+            </button>
+          ))}
         </div>
 
-        {/* Savings Goals */}
-        <div className="space-y-6">
-          {goals.map((goal) => {
-            const progress = (goal.current / goal.target) * 100;
-            const remaining = goal.target - goal.current;
-            const daysLeft = Math.ceil((new Date(goal.deadline) - new Date()) / (1000 * 60 * 60 * 24));
-
+        {/* Goals Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
+          {filteredGoals.map((goal) => {
+            const progress = (goal.currentAmount / goal.targetAmount) * 100;
+            const daysRemaining = goal.targetDate ? 
+              Math.ceil((new Date(goal.targetDate) - new Date()) / (1000 * 60 * 60 * 24)) : null;
+            
             return (
-              <div key={goal.id} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex-1 mb-4 lg:mb-0">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-xl font-bold text-gray-900">{goal.title}</h3>
-                      <span className={`
-                        inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold
-                        ${goal.category === 'Emergency' 
-                          ? 'bg-red-100 text-red-700' 
-                          : goal.category === 'Technology'
-                          ? 'bg-blue-100 text-blue-700'
-                          : 'bg-emerald-100 text-emerald-700'
-                        }
-                      `}>
+              <ThemedCard key={goal.id} className="p-6">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center space-x-3">
+                    <span className="text-2xl">{getCategoryIcon(goal.category)}</span>
+                    <div>
+                      <ThemedText variant="h4" className="font-bold">
+                        {goal.title}
+                      </ThemedText>
+                      <ThemedText variant="small" className="text-text-secondary capitalize">
                         {goal.category}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center space-x-4 mb-4">
-                      <div className="flex items-center text-sm text-gray-600">
-                        <DollarSign className="h-4 w-4 mr-1" />
-                        <span>${goal.current.toLocaleString()} / ${goal.target.toLocaleString()}</span>
-                      </div>
-                      <div className="flex items-center text-sm text-gray-600">
-                        <Calendar className="h-4 w-4 mr-1" />
-                        <span>{daysLeft} days left</span>
-                      </div>
-                    </div>
-
-                    {/* Progress Bar */}
-                    <div className="mb-4">
-                      <div className="flex justify-between text-sm text-gray-600 mb-2">
-                        <span>{progress.toFixed(1)}% complete</span>
-                        <span>${remaining.toLocaleString()} remaining</span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-3">
-                        <div
-                          className={`h-3 rounded-full bg-gradient-to-r ${goal.color} transition-all duration-500`}
-                          style={{ width: `${Math.min(progress, 100)}%` }}
-                        />
-                      </div>
+                      </ThemedText>
                     </div>
                   </div>
-
-                  <div className="flex items-center space-x-3">
-                    <button className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors duration-200">
-                      Edit Goal
-                    </button>
-                    <button className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 rounded-lg transition-all duration-200">
-                      Add Money
-                    </button>
+                  <div className="flex items-center space-x-2">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(goal.priority)}`}>
+                      {goal.priority}
+                    </span>
+                    {goal.isCompleted && (
+                      <CheckCircle className="w-5 h-5 text-green-600" />
+                    )}
                   </div>
                 </div>
-              </div>
+
+                <ThemedText variant="body" className="text-text-secondary mb-4">
+                  {goal.description}
+                </ThemedText>
+
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <ThemedText variant="small" className="text-text-secondary">
+                      Progress
+                    </ThemedText>
+                    <ThemedText variant="small" className="font-medium">
+                      {progress.toFixed(1)}%
+                    </ThemedText>
+                  </div>
+
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        goal.isCompleted 
+                          ? 'bg-green-500' 
+                          : progress >= 100 
+                            ? 'bg-red-500' 
+                            : 'bg-gradient-to-r from-emerald-500 to-teal-600'
+                      }`}
+                      style={{ width: `${Math.min(progress, 100)}%` }}
+                    ></div>
+                  </div>
+
+                  <div className="flex justify-between items-center text-sm">
+                    <ThemedText variant="small" className="text-text-secondary">
+                      ${goal.currentAmount.toLocaleString()} / ${goal.targetAmount.toLocaleString()}
+                    </ThemedText>
+                    {daysRemaining !== null && (
+                      <ThemedText variant="small" className="text-text-secondary">
+                        {daysRemaining > 0 ? `${daysRemaining} days left` : 'Overdue'}
+                      </ThemedText>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between mt-4 pt-4 border-t border-border-primary">
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={() => setEditingGoal(goal)}
+                      className="p-2 hover:bg-background-secondary rounded-lg transition-colors"
+                    >
+                      <Edit3 className="w-4 h-4 text-text-secondary" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteGoal(goal.id)}
+                      className="p-2 hover:bg-background-secondary rounded-lg transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4 text-red-600" />
+                    </button>
+                  </div>
+                  <ThemedButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {/* View goal details */}}
+                  >
+                    <Eye className="w-4 h-4 mr-1" />
+                    View
+                  </ThemedButton>
+                </div>
+              </ThemedCard>
             );
           })}
         </div>
 
-        {/* Savings Tips */}
-        <div className="mt-12 bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl p-6 border border-blue-100">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">💡 Savings Tips</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-start space-x-3">
-              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-gray-900">Automate Your Savings</h3>
-                <p className="text-sm text-gray-600">Set up automatic transfers to reach your goals faster</p>
-              </div>
-            </div>
-            <div className="flex items-start space-x-3">
-              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-gray-900">Track Your Progress</h3>
-                <p className="text-sm text-gray-600">Regular monitoring helps you stay motivated</p>
-              </div>
-            </div>
-            <div className="flex items-start space-x-3">
-              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-gray-900">Start Small</h3>
-                <p className="text-sm text-gray-600">Even $10 a week adds up to $520 per year</p>
-              </div>
-            </div>
-            <div className="flex items-start space-x-3">
-              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-gray-900">Celebrate Milestones</h3>
-                <p className="text-sm text-gray-600">Reward yourself when you reach 25%, 50%, 75% of your goal</p>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Goals Management Component */}
+        <GoalsManagement
+          onAddGoal={handleAddGoal}
+          onEditGoal={handleEditGoal}
+          onDeleteGoal={handleDeleteGoal}
+          goals={filteredGoals}
+        />
+
+        {/* Add/Edit Goal Form Modal */}
+        <AnimatePresence>
+          {(showForm || editingGoal) && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+            >
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="bg-background-primary rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto"
+              >
+                <div className="flex items-center justify-between mb-6">
+                  <ThemedText variant="h3">
+                    {editingGoal ? 'Edit Goal' : 'Add New Goal'}
+                  </ThemedText>
+                  <button
+                    onClick={() => {
+                      setShowForm(false);
+                      setEditingGoal(null);
+                    }}
+                    className="p-2 hover:bg-background-secondary rounded-lg transition-colors"
+                  >
+                    <Eye className="w-5 h-5" />
+                  </button>
+                </div>
+                
+                <GoalsManagement
+                  onAddGoal={handleAddGoal}
+                  onEditGoal={handleEditGoal}
+                  onDeleteGoal={handleDeleteGoal}
+                  goals={[]}
+                  showForm={true}
+                  editingGoal={editingGoal}
+                  onCancel={() => {
+                    setShowForm(false);
+                    setEditingGoal(null);
+                  }}
+                />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

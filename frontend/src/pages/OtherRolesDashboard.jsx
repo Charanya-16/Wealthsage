@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   Sparkles,
@@ -11,11 +11,16 @@ import {
   Briefcase,
   Home,
   Users,
-  GraduationCap
+  GraduationCap,
+  TrendingUp
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ThemedCard, ThemedButton, ThemedText } from '../components/ThemeProvider';
 import { getFullGreetingMessage, getUserDisplayName } from '../utils/greetings';
+import LanguageToggle from '../components/LanguageToggle';
+import ExpenseForecast from '../components/MLInsights/ExpenseForecast';
+import AnomalyAlerts from '../components/MLInsights/AnomalyAlerts';
+import BudgetRecommendations from '../components/MLInsights/BudgetRecommendations';
 
 const OtherRolesDashboard = () => {
   const { currentUser, userProfile, logout } = useAuth();
@@ -75,12 +80,7 @@ const OtherRolesDashboard = () => {
             </div>
 
             <div className="flex items-center space-x-4">
-              <button className="relative p-2 text-text-tertiary hover:text-primary-600 transition-colors duration-200 rounded-xl hover:bg-primary-50">
-                <Bell className="h-5 w-5" />
-                <span className="absolute -top-1 -right-1 block h-4 w-4 rounded-full bg-secondary-500 text-white text-xs font-bold flex items-center justify-center">
-                  1
-                </span>
-              </button>
+              <LanguageToggle />
 
               <button className="p-2 text-text-tertiary hover:text-primary-600 transition-colors duration-200 rounded-xl hover:bg-primary-50">
                 <Settings className="h-5 w-5" />
@@ -149,7 +149,7 @@ const OtherRolesDashboard = () => {
                 {greetingInfo.gesture}
               </ThemedText>
               <ThemedText variant="body" className="text-primary-600 font-medium mb-4">
-                Welcome back, {userInfo.fullName}! {getRoleIcon() && <RoleIcon className="inline w-6 h-6 ml-1" />}
+                Welcome back, {userInfo.firstName}! {getRoleIcon() && <RoleIcon className="inline w-6 h-6 ml-1" />}
               </ThemedText>
             </motion.div>
 
@@ -210,6 +210,28 @@ const OtherRolesDashboard = () => {
                     <ThemedText variant="caption" className="text-text-secondary mt-1">Connect with peers</ThemedText>
                   </div>
                 </ThemedCard>
+              </div>
+            </motion.div>
+
+            {/* AI-Powered Insights Section */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.7 }}
+              className="mt-8"
+            >
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">AI-Powered Insights</h2>
+                <p className="text-gray-600 text-sm">Machine learning predictions and recommendations</p>
+              </div>
+              
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <ExpenseForecast daysAhead={30} />
+                <AnomalyAlerts />
+              </div>
+              
+              <div className="mt-6">
+                <BudgetRecommendations />
               </div>
             </motion.div>
 
